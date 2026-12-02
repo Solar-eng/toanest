@@ -1,0 +1,45 @@
+# Toanest sarki-ton veritabani. Bicim:
+# sanatci | sarki (* = sanatcinin geneli) | profil | gain | bass | mid | treble | presence | not
+# profil: clean_fender clean_vox crunch rock hi_gain hi_gain_mod metal metal_boost fuzz bass
+# Ekipman bilgisi (amfi/gitar) genel olarak bilinen sahne/stüdyo donanimina dayanir;
+# knob degerleri (gain/EQ) TAHMINDIR, kendi gitarina gore ince ayar gerekir.
+AC/DC | Back in Black | crunch | 0.50 | 0.45 | 0.55 | 0.60 | 0.55 | Marshall plexi/Super Lead + SG, temiz-kirik rock
+AC/DC | Highway to Hell | crunch | 0.48 | 0.45 | 0.55 | 0.60 | 0.55 | Marshall plexi + SG
+AC/DC | * | crunch | 0.50 | 0.45 | 0.55 | 0.60 | 0.55 | Marshall plexi + SG
+Led Zeppelin | Whole Lotta Love | crunch | 0.52 | 0.45 | 0.55 | 0.58 | 0.50 | Marshall plexi / Supro, Les Paul
+Deep Purple | Smoke on the Water | crunch | 0.45 | 0.45 | 0.55 | 0.60 | 0.50 | Marshall plexi + Stratocaster
+Jimi Hendrix | Voodoo Child | fuzz | 0.55 | 0.50 | 0.50 | 0.55 | 0.45 | Marshall + Fuzz Face + wah
+Black Sabbath | Iron Man | rock | 0.58 | 0.55 | 0.50 | 0.55 | 0.45 | Laney + treble booster, Iommi SG
+Van Halen | Eruption | rock | 0.60 | 0.45 | 0.55 | 0.60 | 0.55 | Marshall plexi (variac "brown sound")
+Guns N' Roses | Sweet Child o' Mine | rock | 0.55 | 0.45 | 0.58 | 0.55 | 0.52 | Marshall JCM800 + Les Paul (Slash)
+Guns N' Roses | Welcome to the Jungle | rock | 0.62 | 0.45 | 0.55 | 0.55 | 0.55 | Marshall JCM800 + Les Paul
+Iron Maiden | The Trooper | rock | 0.55 | 0.45 | 0.55 | 0.58 | 0.52 | Marshall JCM800
+Judas Priest | Painkiller | rock | 0.65 | 0.48 | 0.50 | 0.55 | 0.55 | Marshall JCM800
+Nirvana | Smells Like Teen Spirit | rock | 0.62 | 0.50 | 0.45 | 0.55 | 0.50 | Mesa/Marshall + Boss DS-1
+Green Day | Basket Case | crunch | 0.55 | 0.45 | 0.55 | 0.58 | 0.55 | Marshall JCM + Les Paul Junior
+Foo Fighters | Everlong | rock | 0.58 | 0.48 | 0.50 | 0.55 | 0.52 | Marshall/Mesa + Gibson
+Rage Against the Machine | Killing in the Name | rock | 0.60 | 0.50 | 0.55 | 0.52 | 0.50 | Marshall JCM800 + wah
+Queens of the Stone Age | No One Knows | fuzz | 0.60 | 0.55 | 0.45 | 0.50 | 0.45 | Ampeg/Fender + fuzz
+Kyuss | Green Machine | fuzz | 0.85 | 0.65 | 0.40 | 0.45 | 0.40 | Orange/Sunn + fuzz, down-tuned
+Metallica | Master of Puppets | metal_boost | 0.75 | 0.50 | 0.30 | 0.58 | 0.55 | Mesa Mark IIC+ ayarli, scooped mid, boost
+Metallica | Enter Sandman | metal_boost | 0.70 | 0.50 | 0.32 | 0.58 | 0.55 | Mesa Mark IIC+, scooped mid
+Metallica | * | metal_boost | 0.72 | 0.50 | 0.32 | 0.58 | 0.55 | Mesa Mark IIC+, scooped mid
+Megadeth | Holy Wars | rock | 0.75 | 0.48 | 0.48 | 0.58 | 0.55 | Marshall JCM800 + boost
+Slayer | Raining Blood | rock | 0.78 | 0.50 | 0.50 | 0.58 | 0.55 | Marshall JCM800 + EMG, sikis ritim
+Pantera | Cowboys from Hell | hi_gain_mod | 0.80 | 0.50 | 0.30 | 0.60 | 0.55 | Randall/Mesa-tarzi, scooped mid (Dimebag)
+Pantera | Walk | hi_gain_mod | 0.78 | 0.52 | 0.32 | 0.58 | 0.55 | Randall/Mesa-tarzi, scooped mid
+Pantera | * | hi_gain_mod | 0.78 | 0.52 | 0.32 | 0.58 | 0.55 | Randall/Mesa-tarzi, scooped mid
+Linkin Park | Numb | hi_gain | 0.70 | 0.55 | 0.45 | 0.52 | 0.55 | Mesa Rectifier
+Trivium | Strife | metal | 0.80 | 0.52 | 0.40 | 0.58 | 0.55 | Peavey 6505/5150 + boost (Matt Heafy)
+Trivium | * | metal | 0.80 | 0.52 | 0.40 | 0.58 | 0.55 | Peavey 6505/5150 + boost
+Gojira | Stranded | metal | 0.78 | 0.50 | 0.35 | 0.58 | 0.55 | Duplantier: Mesa-tarzi sikis metal, Ubersonic
+Gojira | L'Enfant Sauvage | metal | 0.78 | 0.50 | 0.35 | 0.58 | 0.55 | sikis metal, Ubersonic-tarzi
+Gojira | Flying Whales | metal | 0.75 | 0.50 | 0.38 | 0.58 | 0.55 | sikis metal, Ubersonic-tarzi
+Gojira | Silvera | metal | 0.78 | 0.50 | 0.35 | 0.58 | 0.55 | sikis metal, Ubersonic-tarzi
+Gojira | * | metal | 0.78 | 0.50 | 0.35 | 0.58 | 0.55 | Ubersonic-tarzi sikis metal
+Dream Theater | Pull Me Under | hi_gain | 0.70 | 0.50 | 0.50 | 0.55 | 0.55 | Mesa JP-2C / Mark serisi (Petrucci)
+Dream Theater | * | hi_gain | 0.72 | 0.50 | 0.50 | 0.55 | 0.55 | Mesa JP-2C (Petrucci)
+John Petrucci | * | hi_gain | 0.72 | 0.50 | 0.50 | 0.55 | 0.55 | Mesa JP-2C
+Polyphia | G.O.A.T. | clean_vox | 0.45 | 0.50 | 0.50 | 0.58 | 0.55 | Tim Henson: parlak, hafif kirik lead
+Polyphia | Playing God | clean_vox | 0.45 | 0.50 | 0.50 | 0.58 | 0.55 | Tim Henson: parlak, hafif kirik lead
+Polyphia | * | clean_vox | 0.45 | 0.50 | 0.50 | 0.58 | 0.55 | Tim Henson: parlak lead

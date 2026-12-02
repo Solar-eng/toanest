@@ -490,10 +490,19 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
     char inp[1500], hlx[1500], sh[1500], stw[1500], js[1500], srcwav[1500];
     Buf log = {0};
 
-    char url[1024];
+    char url[1024], songq[300], songL[300];
     part_str(parts, np, "url", url, sizeof url);
+    part_str(parts, np, "song", songq, sizeof songq);
+    for(char *c = songq; *c; c++) if(*c=='"' || *c=='&' || *c=='|' || *c=='<' || *c=='>' || *c=='%' || *c=='\n' || *c=='\r') *c = ' ';
+    utf8_to_local(songq, songL, sizeof songL);
+    snprintf(songq, sizeof songq, "%s", songL);
 
-    if(url[0]){
+    if(songq[0]){
+        /* ---------- sarki adi: ses yok ---------- */
+        snprintf(base, sizeof base, "song_%lu", (unsigned long)time(NULL));
+        srcwav[0] = 0;
+        printf("[sarki] %s\n", songq); fflush(stdout);
+    } else if(url[0]){
         /* ---------- YouTube / baglanti ---------- */
         if(!g_have_ytdlp){ send_json_err(s, "YouTube icin tools\\yt-dlp.exe gerekli (klasorde yok)"); return; }
         if(strncmp(url, "http://", 7) && strncmp(url, "https://", 8)){
@@ -605,6 +614,7 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
     char name[300], dev[64], subdir[200], nameL[300], research[300], style[32], styleArg[64];
     int refReady = 0;
     part_str(parts, np, "research", research, sizeof research);
+    if(songq[0] && !research[0]) snprintf(research, sizeof research, "%s guitar amp tone settings", songq);
     if(research[0]){
         char refPath[1200];
         snprintf(refPath, sizeof refPath, "%s\\research_ref.txt", g_work);
@@ -657,8 +667,11 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
 
     /* tonx.exe: CreateProcess ilk tirnak blogunu program adi sayar */
     char shortPath[1024] = {0};
-    DWORD sp = GetShortPathNameA(srcwav, shortPath, (DWORD)sizeof shortPath);
+    DWORD sp = srcwav[0] ? GetShortPathNameA(srcwav, shortPath, (DWORD)sizeof shortPath) : 0;
     const char *useIn = (sp > 0 && sp < sizeof shortPath) ? shortPath : srcwav;
+    char inArg[1700];
+    if(songq[0]) snprintf(inArg, sizeof inArg, "-song \"%s\"", songq);
+    else         snprintf(inArg, sizeof inArg, "\"%s\"", useIn);
 
     /* dosya adlari: preset <base>.hlx, yaninda rapor/json/gitar izi */
     {
@@ -671,15 +684,15 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
 
     char cmd[8192];
     snprintf(cmd, sizeof cmd,
-        "\"%s\\tonx.exe\" \"%s\" -o \"%s\" -n \"%s\" -dev %s%s -sheet \"%s\" -json \"%s\"%s%s%s",
-        g_work, useIn, hlx, name, dev, styleArg, sh, js,
+        "\"%s\\tonx.exe\" %s -o \"%s\" -n \"%s\" -dev %s%s -sheet \"%s\" -json \"%s\"%s%s%s",
+        g_work, inArg, hlx, name, dev, styleArg, sh, js,
         part_flag(parts, np, "ir") ? " -ir" : "",
         part_flag(parts, np, "stem") ? " -wav" : "",
         refReady ? " -ref \"research_ref.txt\"" : "");
-    if(part_flag(parts, np, "stem"))
+    if(part_flag(parts, np, "stem") && !songq[0])
         snprintf(cmd, sizeof cmd,
-            "\"%s\\tonx.exe\" \"%s\" -o \"%s\" -n \"%s\" -dev %s%s -sheet \"%s\" -json \"%s\"%s -wav \"%s\"%s",
-            g_work, useIn, hlx, name, dev, styleArg, sh, js,
+            "\"%s\\tonx.exe\" %s -o \"%s\" -n \"%s\" -dev %s%s -sheet \"%s\" -json \"%s\"%s -wav \"%s\"%s",
+            g_work, inArg, hlx, name, dev, styleArg, sh, js,
             part_flag(parts, np, "ir") ? " -ir" : "", stw,
             refReady ? " -ref \"research_ref.txt\"" : "");
 
@@ -701,7 +714,7 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
     /* dinleme ornegi: gitar izinden (yoksa kaynaktan) ilk 30 saniye.
      * Gitar izi istenmese de dinleme icin kaynaktan ornek cikarilir. */
     g_preview[0] = 0;
-    if(g_have_ffmpeg){
+    if(g_have_ffmpeg && srcwav[0]){
         const char *from = (part_flag(parts, np, "stem") && stw[0]) ? stw : srcwav;
         snprintf(g_preview, sizeof g_preview, "%s\\preview_%s.wav", g_work, base);
         Buf plog = {0};

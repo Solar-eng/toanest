@@ -1198,6 +1198,65 @@ static const ToneProfile PROFILES[] = {
 };
 #define NPROF ((int)(sizeof(PROFILES)/sizeof(PROFILES[0])))
 
+/* ------------------------------------------------------------------ */
+/* Sarki adi -> ton veritabani (songs.txt). Ses analizi gerekmez.       */
+/* ------------------------------------------------------------------ */
+typedef struct { char artist[96], song[128], prof[32], note[200]; double gain, bass, mid, treble, pres; int level; } SongRec;
+
+static void norm_key(const char *in, char *out, size_t on){
+    size_t k = 0; int sp = 0;
+    for(; *in && k + 2 < on; in++){
+        unsigned char c = (unsigned char)*in;
+        if(isalnum(c) || c >= 0x80){ if(sp && k) out[k++] = ' '; sp = 0; out[k++] = (char)tolower(c); }
+        else sp = 1;
+    }
+    out[k] = 0;
+}
+static char *trim_sp(char *s){
+    while(*s == ' ' || *s == '\t') s++;
+    size_t n = strlen(s);
+    while(n && (s[n-1] == ' ' || s[n-1] == '\t' || s[n-1] == '\r' || s[n-1] == '\n')) s[--n] = 0;
+    return s;
+}
+static int word_in(const char *hay, const char *needle){      /* tam kelime/ifade eslesmesi */
+    size_t nl = strlen(needle); if(!nl) return 0;
+    for(const char *h = hay; (h = strstr(h, needle)); h++){
+        int lok = (h == hay) || h[-1] == ' ';
+        int rok = h[nl] == 0 || h[nl] == ' ';
+        if(lok && rok) return 1;
+    }
+    return 0;
+}
+/* level 2 = sanatci+sarki, 1 = sanatci geneli. 0 = yok */
+static int song_lookup(const char *dbPath, const char *query, SongRec *out){
+    FILE *f = fopen(dbPath, "rb");
+    if(!f){ fprintf(stderr, "UYARI: sarki veritabani yok: %s\n", dbPath); return 0; }
+    char q[400]; norm_key(query, q, sizeof q);
+    char line[1024]; int best = 0;
+    while(fgets(line, sizeof line, f)){
+        char *l = trim_sp(line);
+        if(!*l || *l == '#') continue;
+        char *fld[9]; int nf = 0; char *c = l;
+        while(nf < 9){ fld[nf++] = c; char *bar = strchr(c, '|'); if(!bar) break; *bar = 0; c = bar + 1; }
+        if(nf < 8) continue;
+        SongRec r; memset(&r, 0, sizeof r);
+        snprintf(r.artist, sizeof r.artist, "%s", trim_sp(fld[0]));
+        snprintf(r.song, sizeof r.song, "%s", trim_sp(fld[1]));
+        snprintf(r.prof, sizeof r.prof, "%s", trim_sp(fld[2]));
+        r.gain = atof(fld[3]); r.bass = atof(fld[4]); r.mid = atof(fld[5]);
+        r.treble = atof(fld[6]); r.pres = atof(fld[7]);
+        if(nf >= 9) snprintf(r.note, sizeof r.note, "%s", trim_sp(fld[8]));
+        char ak[128], sk[160]; norm_key(r.artist, ak, sizeof ak); norm_key(r.song, sk, sizeof sk);
+        if(!word_in(q, ak)) continue;
+        int lv = 0;
+        if(!strcmp(r.song, "*")) lv = 1;
+        else if(word_in(q, sk)) lv = 2;
+        if(lv > best){ best = lv; r.level = lv; *out = r; }
+    }
+    fclose(f);
+    return best;
+}
+
 typedef struct { int idx[2]; double w[2]; double dist; int n; double confidence; double gtrLike; } Blend;
 
 /* Sertlik skoru: v0.1'in kural tabanli ayiricisinin surekli hali.
@@ -1899,6 +1958,7 @@ static void usage(void){
     printf("  -dev <cihaz>     hedef cihaz: hxstomp (varsayilan), hxstomp_xl, helix, helix_lt, native,\n"
            "                   gojira, petrucci, henson (Neural DSP Archetype eklentisi, .xml yazar)\n");
     printf("  -ir              IR/mikrofonlu kabin bloklari kullan\n");
+    printf("  -song \"Sanatci - Sarki\"  ses dosyasi olmadan, sarki adindan ton uret (songs.txt)\n");
     printf("  -ref <dosya>     dis referans (YouTube/forum notlari): gain=0.72;amfi=5150\n");
     printf("  -style <ad>      sanatci stili: gojira, petrucci, henson (amfi/kabin/efekt zinciri)\n");
     printf("  -wav <dosya.wav> cikarilan gitar izini WAV olarak yaz\n");
@@ -1940,7 +2000,7 @@ static void json_escape_path(const char *s, char *out, size_t n){
 
 int main(int argc, char **argv){
     if(argc < 2){ usage(); return 1; }
-    const char *in = NULL, *out = NULL, *name = NULL, *stemPath = NULL, *sheetPath = NULL, *devKey = NULL, *jsonPath = NULL, *outDir = NULL, *refPath = NULL, *styleKey = NULL, *pluginKey = NULL;
+    const char *in = NULL, *out = NULL, *name = NULL, *stemPath = NULL, *sheetPath = NULL, *devKey = NULL, *jsonPath = NULL, *outDir = NULL, *refPath = NULL, *styleKey = NULL, *pluginKey = NULL, *songQ = NULL, *songDb = NULL;
     int useIR = 0, csv = 0, verbose = 0;
     for(int i=1;i<argc;i++){
         if(!strcmp(argv[i],"-h")||!strcmp(argv[i],"--help")){ usage(); return 0; }
@@ -1957,10 +2017,14 @@ int main(int argc, char **argv){
         else if(!strcmp(argv[i],"-ref") && i+1<argc) refPath = argv[++i];
         else if(!strcmp(argv[i],"-style") && i+1<argc) styleKey = argv[++i];
         else if(!strcmp(argv[i],"-plugin") && i+1<argc) pluginKey = argv[++i];
+        else if(!strcmp(argv[i],"-song") && i+1<argc) songQ = argv[++i];
+        else if(!strcmp(argv[i],"-songdb") && i+1<argc) songDb = argv[++i];
         else if(argv[i][0]=='-'){ fprintf(stderr,"Bilinmeyen secenek: %s\n", argv[i]); return 1; }
         else in = argv[i];
     }
-    if(!in){ usage(); return 1; }
+    if(!in && !songQ){ usage(); return 1; }
+    int songMode = (songQ && *songQ);
+    if(songMode) in = songQ;
 
     const Device *dev = &DEVICES[0];
     /* hedef cihaz olarak Neural DSP eklentisi: sadece eklenti .xml'i yazilir */
@@ -1977,31 +2041,60 @@ int main(int argc, char **argv){
     printf("Toanest v" TONX_VER " - ton analizi\n");
     Features ft; memset(&ft,0,sizeof ft);
     float *stem = NULL; int stemN = 0;
-    if(!analyze(in, &ft, verbose || 1, stemPath ? &stem : NULL, &stemN)) return 2;
-
-    Blend bl;
-    int pi = classify(&ft, &bl);
+    SongRec srec; memset(&srec, 0, sizeof srec);
+    int songLevel = 0;
+    Blend bl; memset(&bl, 0, sizeof bl);
+    int pi;
+    if(songMode){
+        static char dbBuf[1024];
+        if(!songDb){
+            DWORD ln = GetModuleFileNameA(NULL, dbBuf, sizeof dbBuf);
+            while(ln && dbBuf[ln-1] != '\\' && dbBuf[ln-1] != '/') ln--;
+            snprintf(dbBuf + ln, sizeof dbBuf - ln, "songs.txt");
+            songDb = dbBuf;
+        }
+        songLevel = song_lookup(songDb, songQ, &srec);
+        pi = 3;                               /* eslesme yoksa varsayilan: rock */
+        if(songLevel){
+            for(int i = 0; i < NPROF; i++) if(!strcmp(PROFILES[i].id, srec.prof)) pi = i;
+            printf("[sarki] veritabaninda bulundu: %s - %s (%s)\n", srec.artist,
+                   strcmp(srec.song, "*") ? srec.song : "(sanatci geneli)", srec.note);
+        } else printf("[sarki] veritabaninda yok: %s\n", songQ);
+        bl.n = 1; bl.idx[0] = pi; bl.w[0] = 1;
+    } else {
+        if(!analyze(in, &ft, verbose || 1, stemPath ? &stem : NULL, &stemN)) return 2;
+        pi = classify(&ft, &bl);
+    }
     /* calisma kopyasi: referans birlestirmesi profili degistirebilir,
      * sabit tablo (PROFILES) asla yazilmaz */
     static ToneProfile work;
     work = PROFILES[pi];
+    if(songLevel) work.gain = srec.gain;
     const ToneProfile *p = &work;
 
 
-    double gtrLike = guitar_likeness(&ft);
-    double usedRatio = (double)ft.frames * (FFTN/2) / (double)ft.samples; if(usedRatio > 1) usedRatio = 1;
-    bl.gtrLike = gtrLike;
-    bl.confidence = confidence_of(&ft, &bl, gtrLike, usedRatio);
+    double gtrLike = 1.0, usedRatio = 0;
+    if(songMode){
+        bl.gtrLike = 1.0;
+        bl.confidence = songLevel == 2 ? 0.75 : (songLevel == 1 ? 0.55 : 0.30);
+    } else {
+        gtrLike = guitar_likeness(&ft);
+        usedRatio = (double)ft.frames * (FFTN/2) / (double)ft.samples; if(usedRatio > 1) usedRatio = 1;
+        bl.gtrLike = gtrLike;
+        bl.confidence = confidence_of(&ft, &bl, gtrLike, usedRatio);
+    }
     ft.mixConf = bl.confidence;
     if(ft.refFound) bl.confidence = 0.7*bl.confidence + 0.3*(0.5 + 0.5*ft.refConf);
     if(bl.confidence > 1) bl.confidence = 1;
     ft.gtrLike = gtrLike;
     ft.confidence = bl.confidence;
     ft.polyRatio = 1.0 - ft.periodicity;
-    int noGuitar = (gtrLike < 0.46 || bl.confidence < 0.30);
+    int noGuitar = songMode ? 0 : (gtrLike < 0.46 || bl.confidence < 0.30);
 
     double bass, mid, treble, pres;
-    fitEq(&ft, p, &bass, &mid, &treble, &pres);
+    if(songLevel){ bass = srec.bass; mid = srec.mid; treble = srec.treble; pres = srec.pres; }
+    else if(songMode){ bass = p->bass; mid = p->mid; treble = p->treble; pres = p->presence; }
+    else fitEq(&ft, p, &bass, &mid, &treble, &pres);
 
     /* Ara ton: iki profil arasinda agirlikli ortalama. Amfi modeli tek olmak
      * zorunda oldugu icin baskin profil secilir, gain/EQ karisimdan gelir. */
@@ -2023,7 +2116,7 @@ int main(int argc, char **argv){
     static ToneProfile refWork;
     RefInfo ref; memset(&ref, 0, sizeof ref); ref.ampHint = -1;
     ft.refFound = 0; ft.refConf = 0; ft.refCount = 0;
-    if(refPath && ref_load(refPath, &ref)){
+    if(refPath && !songLevel && ref_load(refPath, &ref)){
         int any = 0;
         /* 1) amfi ipucu: profil ses analizinden en fazla 2 adim uzaksa uygula */
         if(ref.ampHint >= 0 && ref.ampHint != pi){
@@ -2081,6 +2174,7 @@ int main(int argc, char **argv){
         p = &drvWork;
     }
 
+    if(!songMode){
     printf("\n--- Spektral ozellikler (gitar cerceveleri) ---\n");
     for(int b=0;b<NBANDS;b++) printf("  %-9s %+6.2f dB\n", BAND_N[b], ft.band[b]);
     printf("  egim (tilt)        %+6.2f dB\n", ft.tilt);
@@ -2096,6 +2190,7 @@ int main(int argc, char **argv){
     printf("  gitara benzerlik   %6.3f\n", gtrLike);
     printf("  guven              %6.3f\n", bl.confidence);
     printf("  sertlik skoru      %6.3f\n", bl.dist);
+    }
 
     printf("\n--- Tespit edilen ton ---\n");
     if(bl.n == 2)
@@ -2223,6 +2318,9 @@ int main(int argc, char **argv){
                 fprintf(sf,"   NOT    : Bu kayitta belirgin gitar yok. Preset referans olarak\n"
                            "            yazildi; gercek gitar kaydiyla tekrar analiz onerilir.\n");
             fprintf(sf,"\n");
+            if(songMode) fprintf(sf,"2) Kaynak\n   Sarki: %s\n   %s\n\n", songQ,
+                songLevel ? srec.note : "Veritabaninda yok; internet ipuclari/varsayilan rock profili kullanildi.");
+            if(!songMode){
             fprintf(sf,"2) Analiz ozeti\n");
             fprintf(sf,"   Analiz edilen sure: %.1f sn (%d cerceve)\n", ft.secAnalyzed, ft.frames);
             fprintf(sf,"   Kanallar          : %s\n", ft.usedSide ? "yan (L-R) - vokal elendi" : "mono/orta");
@@ -2231,6 +2329,7 @@ int main(int argc, char **argv){
             for(int b=0;b<NBANDS;b++) fprintf(sf,"%s %+.1f dB  ", BAND_N[b], ft.band[b]);
             fprintf(sf,"\n   Sertlik skoru     : %.2f\n", bl.dist);
             fprintf(sf,"   Temel frekans     : %.1f Hz\n\n", ft.f0);
+            }
             fprintf(sf,"3) Kullanim\n");
             fprintf(sf,"   1. %s dosyasini HX Edit ile acin (File > Open).\n", out);
             fprintf(sf,"   2. Preseti cihazinizdaki bos bir yuvaya kaydedin.\n");
@@ -2256,6 +2355,7 @@ int main(int argc, char **argv){
             fprintf(jf, "  \"ok\": true,\n");
             fprintf(jf, "  \"tonx\": \"" TONX_VER "\",\n");
             fprintf(jf, "  \"input\": \"%s\",\n", jIn);
+            fprintf(jf, "  \"songMode\": %s, \"songMatch\": %d, \"songNote\": \"%s\",\n", songMode ? "true" : "false", songLevel, songLevel ? srec.note : "");
             fprintf(jf, "  \"preset\": \"%s\",\n", jOut);
             fprintf(jf, "  \"presetName\": \"%s\",\n", safeName);
             if(pluginOut[0]){ char tp[1700], jp[1700]; local_to_utf8(pluginOut, tp, sizeof tp); json_escape_path(tp, jp, sizeof jp);

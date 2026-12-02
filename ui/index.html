@@ -304,9 +304,7 @@
 <section class="hero">
   <div class="eyebrow">◆ Line 6 Helix · HX Stomp · Helix Native</div>
   <h1>Şarkının <em>gitar tonu</em>, senin presetin.</h1>
-  <p class="lead">Bir şarkı yükle ya da YouTube bağlantısı yapıştır. Toanest gitarın bulunduğu saniyeleri ayırır,
-    spektral zarftan ton karakterini çıkarır ve doğrudan HX Edit'in açtığı <b>.hlx</b> presetini üretir —
-    amfisi, kabini, drive'ı ve EQ'suyla.</p>
+  <p class="lead">Sanatçı ve şarkı adını yaz. Toanest o şarkının gitar tonunu bulur ve HX Edit'in açtığı <b>.hlx</b> presetini ya da Neural DSP <b>.xml</b> presetini üretir — amfisi, kabini, drive'ı ve EQ'suyla.</p>
   <div class="chips">
     <div class="chip"><b>WAV</b> · MP3 · M4A · FLAC</div>
     <div class="chip"><b>YouTube</b> bağlantısı</div>
@@ -320,33 +318,9 @@
   <div class="panel">
     <div class="p-title"><div class="p-num">1</div><h2>Kaynak</h2><span class="hint" id="srcHint">dosya veya bağlantı</span></div>
 
-    <div class="tabs">
-      <button id="tabFile" class="on">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M9 1.5H4.5A1.5 1.5 0 0 0 3 3v10a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 13 13V5.5L9 1.5Z" stroke="currentColor" stroke-width="1.2"/><path d="M9 1.5V5.5H13" stroke="currentColor" stroke-width="1.2"/></svg>
-        Dosya
-      </button>
-      <button id="tabUrl">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3.5" width="13" height="9" rx="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M6.8 6.4l3.4 1.9-3.4 1.9V6.4Z" fill="currentColor"/></svg>
-        YouTube bağlantısı
-      </button>
-    </div>
-
-    <div id="drop">
-      <div class="ico">
-        <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
-          <path d="M17 23V6m0 0l-5.5 5.5M17 6l5.5 5.5" stroke="#ffb454" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M6 22v3.5A2.5 2.5 0 0 0 8.5 28h17a2.5 2.5 0 0 0 2.5-2.5V22" stroke="#6b6862" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <div class="big">Şarkıyı buraya bırak</div>
-      <div class="small">veya tıklayıp seç · WAV, MP3, M4A, OGG, FLAC</div>
-      <input type="file" id="file" accept=".wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,audio/*">
-    </div>
-
-    <div class="urlbox" id="urlbox">
-      <input type="text" id="url" placeholder="https://www.youtube.com/watch?v=…" spellcheck="false">
-    </div>
-    <div class="urlhint on" id="urlhint">YouTube bağlantısı yapıştır — ses indirilir, analiz edilir, dosya bilgisayarından çıkmaz.</div>
+    <label class="f" for="song">Sanatçı ve şarkı</label>
+    <input type="text" id="song" spellcheck="false" placeholder="Örn: Metallica - Master of Puppets" style="margin-bottom:14px">
+    <div class="outnote" style="margin:-6px 0 14px">Ses yüklemeye gerek yok. Ton, şarkı veritabanından (songs.txt) gelir; şarkı yoksa sanatçının genel tonu, o da yoksa rock varsayılanı kullanılır.</div>
 
     <div class="grid2">
       <div>
@@ -508,7 +482,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const state = { file:null, last:null, live:false, mode:'file' };
+const state = { file:null, last:null, live:false, mode:'song' };
 
 /* ---------- açılış ---------- */
 (function(){
@@ -549,79 +523,12 @@ function setStatus(t, err, busy){
 }
 
 /* ---------- sekmeler ---------- */
-$('tabFile').addEventListener('click', ()=> setMode('file'));
-$('tabUrl').addEventListener('click', ()=> setMode('url'));
-function setMode(m){
-  state.mode = m;
-  $('tabFile').classList.toggle('on', m==='file');
-  $('tabUrl').classList.toggle('on', m==='url');
-  $('drop').classList.toggle('hidden', m!=='file');
-  $('urlbox').classList.toggle('on', m==='url');
-  $('urlhint').classList.toggle('on', m==='url');
-  $('srcHint').textContent = m==='file' ? 'dosya' : 'bağlantı';
-  refreshGo();
-}
-
-/* ---------- dosya ---------- */
-const drop = $('drop'), fileIn = $('file');
-drop.addEventListener('click', ()=> fileIn.click());
-drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
-drop.addEventListener('dragleave', ()=> drop.classList.remove('over'));
-drop.addEventListener('drop', e => {
-  e.preventDefault(); drop.classList.remove('over');
-  if(e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
-});
-fileIn.addEventListener('change', ()=> { if(fileIn.files.length) setFile(fileIn.files[0]); });
-
-/* ---------- kayıt klasörü ---------- */
-let outDir = '';
-function sampleOut(){
-  const nm = $('pname').value.trim() || (state.file ? state.file.name.replace(/\.[^.]+$/,'') : 'preset');
-  const leaf = nm.replace(/[<>:"/\\|?*]/g,'_').slice(0,40) || 'preset';
-  $('outSample').textContent = (outDir || '…') + '\\' + leaf + '\\' + leaf + '.hlx';
-}
-async function loadSettings(){
-  try{
-    const r = await fetch('/api/settings');
-    const j = await r.json();
-    if(j.ok && j.outdir){ outDir = j.outdir; $('outdir').value = outDir; sampleOut(); }
-  }catch(e){}
-}
-$('pname').addEventListener('input', sampleOut);
-$('saveOut').addEventListener('click', async ()=>{
-  const v = $('outdir').value.trim();
-  if(!v){ setStatus('Klasör yolu boş', true); return; }
-  setStatus('Klasör kaydediliyor…', false, true);
-  try{
-    const r = await fetch('/api/settings', {method:'POST',
-      headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:'outdir=' + encodeURIComponent(v)});
-    const j = await r.json();
-    if(!j.ok) throw new Error(j.error || 'kaydedilemedi');
-    outDir = j.outdir; $('outdir').value = outDir; sampleOut();
-    setStatus('Kayıt klasörü: ' + outDir);
-  }catch(e){ setStatus('Klasör kaydedilemedi: ' + e.message, true); }
-});
-$('openOut').addEventListener('click', ()=>{ fetch('/api/openfolder').catch(()=>{}); });
-loadSettings();
 
 const OK_EXT = /\.(wav|mp3|m4a|aac|ogg|opus|flac)$/i;
-function setFile(f){
-  if(!OK_EXT.test(f.name)){
-    setStatus('Desteklenmeyen dosya: ' + f.name + ' (WAV, MP3, M4A, OGG, FLAC)', true);
-    return;
-  }
-  state.file = f;
-  setStatus(f.name + ' · ' + (f.size/1048576).toFixed(1) + ' MB');
-  drop.querySelector('.big').textContent = f.name.length > 40 ? f.name.slice(0,38)+'…' : f.name;
-  drop.querySelector('.small').textContent = 'değiştirmek için tıkla veya yeni dosya bırak';
-  if(!$('pname').value) $('pname').value = 'Toanest ' + f.name.replace(OK_EXT,'');
-  refreshGo();
-}
-$('url').addEventListener('input', refreshGo);
+$('song').addEventListener('input', ()=>{ if(!$('pname').value || $('pname').dataset.auto) { $('pname').value = $('song').value.trim(); $('pname').dataset.auto='1'; } refreshGo(); });
+$('pname').addEventListener('input', ()=>{ delete $('pname').dataset.auto; });
 function refreshGo(){
-  const ok = state.live && (state.mode==='file' ? !!state.file : /^https?:\/\/.+\..+/.test($('url').value.trim()));
-  $('go').disabled = !ok;
+  $('go').disabled = !(state.live && $('song').value.trim().length >= 3);
 }
 
 /* ---------- analiz ---------- */
@@ -629,7 +536,7 @@ $('go').addEventListener('click', async ()=>{
   if($('go').disabled) return;
   $('go').disabled = true;
   $('prog').style.width = '6%';
-  setStatus(state.mode==='url' ? 'Bağlantıdan ses indiriliyor…' : 'Dosya yükleniyor…', false, true);
+  setStatus('Şarkı aranıyor, ton hazırlanıyor…', false, true);
 
   // sadece araştırma: kaç kaynak bulunduğunu göster
   $('resBtn').addEventListener('click', async () => {
@@ -648,8 +555,7 @@ $('go').addEventListener('click', async ()=>{
   });
 
   const fd = new FormData();
-  if(state.mode==='file') fd.append('file', state.file);
-  else fd.append('url', $('url').value.trim());
+  fd.append('song', $('song').value.trim());
   fd.append('name', $('pname').value || 'Toanest');
   fd.append('device', $('dev').value);
   if($('ir').checked) fd.append('ir','1');
@@ -662,7 +568,6 @@ $('go').addEventListener('click', async ()=>{
     const w = parseFloat($('prog').style.width) || 6;
     if(w < 85) $('prog').style.width = (w + 2.2) + '%';
   }, 350);
-  if(state.mode==='url') setTimeout(()=> setStatus('Ses indi, gitar çerçeveleri seçiliyor…', false, true), 4000);
 
   try{
     const r = await fetch('/api/analyze', {method:'POST', body:fd});

@@ -205,3 +205,13 @@ Neural DSP Archetype eklentileri Helix'te çalışmaz; bunun yerine en yakın He
 - Şablon, eklentinin `C:\ProgramData\Neural DSP\<eklenti>\Default.xml` dosyasıdır; eklenti kurulu değilse uyarı verir.
 - Dosya JUCE ikili biçimindedir. Yalnızca amfi kanalı, gain, bass/mid/treble/presence, gate, delay ve reverb değerleri değişir; geri kalanı şablonla aynıdır.
 - Çıktıyı eklentinin `User` preset klasörüne kopyalayıp eklentiden yükle.
+
+## Şarkı adından ton (`-song`)
+
+Ses analizi artık varsayılan akış değil. `tonx -song "Metallica - Master of Puppets" -dev hxstomp` şarkıyı `songs.txt` veritabanında arar:
+
+1. Sanatçı + şarkı eşleşirse o satırın profil, gain ve EQ değerleri kullanılır.
+2. Sadece sanatçı eşleşirse (`sanatçı | *`) sanatçının genel tonu kullanılır.
+3. Hiçbiri yoksa rock varsayılanı kullanılır ve raporda belirtilir.
+
+`songs.txt` satır biçimi: `sanatçı | şarkı | profil | gain | bass | mid | treble | presence | not`. Kendi şarkılarını bu dosyaya ekleyebilirsin. Veritabanındaki ekipman bilgisi (amfi/gitar) genel bilgidir; knob değerleri tahmindir, kendi gitarına göre ince ayar gerekir.
