@@ -1611,6 +1611,199 @@ static int write_hlx(const char *out, const char *name, const ToneProfile *p, in
 
 
 /* ------------------------------------------------------------------ */
+/* Neural DSP Archetype eklenti presetleri (Gojira / Petrucci X /        */
+/* Tim Henson X). Dosya, JUCE ValueTree ikili bicimindedir; kurulu       */
+/* eklentinin kendi Default.xml'i sablon alinip degerleri yamalanir.     */
+/* ------------------------------------------------------------------ */
+typedef struct { char k[80]; unsigned char *v; size_t vl; } NdProp;
+typedef struct NdNode {
+    char name[80];
+    NdProp *p; int np;
+    struct NdNode **c; int nc;
+} NdNode;
+
+static int nd_cstr(const unsigned char *b, size_t n, size_t *i, char *out, size_t on){
+    size_t j = *i, k = 0;
+    while(j < n && b[j]){ if(k + 1 < on) out[k++] = (char)b[j]; j++; }
+    if(j >= n) return 0;
+    out[k] = 0; *i = j + 1; return 1;
+}
+static int nd_ci(const unsigned char *b, size_t n, size_t *i, size_t *out){
+    if(*i >= n) return 0;
+    size_t l = b[(*i)++], v = 0;
+    if(l > 8 || *i + l > n) return 0;
+    for(size_t k = 0; k < l; k++) v |= (size_t)b[*i + k] << (8*k);
+    *i += l; *out = v; return 1;
+}
+static NdNode *nd_parse(const unsigned char *b, size_t n, size_t *i){
+    NdNode *t = calloc(1, sizeof *t);
+    size_t cnt;
+    if(!t || !nd_cstr(b, n, i, t->name, sizeof t->name) || !nd_ci(b, n, i, &cnt)) return NULL;
+    t->p = calloc(cnt ? cnt : 1, sizeof(NdProp));
+    for(size_t k = 0; k < cnt; k++){
+        size_t sz;
+        if(!nd_cstr(b, n, i, t->p[k].k, sizeof t->p[k].k) || !nd_ci(b, n, i, &sz) || *i + sz > n) return NULL;
+        t->p[k].v = malloc(sz ? sz : 1); memcpy(t->p[k].v, b + *i, sz); t->p[k].vl = sz; *i += sz;
+        t->np++;
+    }
+    if(!nd_ci(b, n, i, &cnt)) return NULL;
+    t->c = calloc(cnt ? cnt : 1, sizeof(NdNode*));
+    for(size_t k = 0; k < cnt; k++){
+        NdNode *ch = nd_parse(b, n, i);
+        if(!ch) return NULL;
+        t->c[t->nc++] = ch;
+    }
+    return t;
+}
+static void nd_wci(FILE *f, size_t v){
+    unsigned char buf[9]; int l = 0;
+    while(v){ buf[1 + l++] = (unsigned char)(v & 0xff); v >>= 8; }
+    buf[0] = (unsigned char)l; fwrite(buf, 1, 1 + (size_t)l, f);
+}
+static void nd_write(FILE *f, const NdNode *t){
+    fwrite(t->name, 1, strlen(t->name) + 1, f);
+    nd_wci(f, (size_t)t->np);
+    for(int k = 0; k < t->np; k++){
+        fwrite(t->p[k].k, 1, strlen(t->p[k].k) + 1, f);
+        nd_wci(f, t->p[k].vl);
+        fwrite(t->p[k].v, 1, t->p[k].vl, f);
+    }
+    nd_wci(f, (size_t)t->nc);
+    for(int k = 0; k < t->nc; k++) nd_write(f, t->c[k]);
+}
+static void nd_setraw(NdProp *pr, int type, const void *d, size_t dl){
+    free(pr->v);
+    pr->v = malloc(dl + 1); pr->v[0] = (unsigned char)type; memcpy(pr->v + 1, d, dl);
+    pr->vl = dl + 1;
+}
+/* metin degerli ozellik (Petrucci/Henson): ilk eslesen anahtar */
+static int nd_set_str(NdNode *t, const char *key, const char *val){
+    for(int k = 0; k < t->np; k++)
+        if(!strcmp(t->p[k].k, key)){
+            /* yalniz metin (tip 5) ozellikler degistirilir */
+            if(t->p[k].vl && t->p[k].v[0] == 5){ nd_setraw(&t->p[k], 5, val, strlen(val) + 1); return 1; }
+            return 0;
+        }
+    for(int k = 0; k < t->nc; k++) if(nd_set_str(t->c[k], key, val)) return 1;
+    return 0;
+}
+static int nd_set_num(NdNode *t, const char *key, double v){
+    char b[40]; snprintf(b, sizeof b, "%.4g", v);
+    return nd_set_str(t, key, b);
+}
+static int nd_set_bool(NdNode *t, const char *key, int on){ return nd_set_str(t, key, on ? "true" : "false"); }
+/* Gojira: <PARAM id=... value=double> */
+static int nd_param(NdNode *t, const char *id, double v){
+    for(int k = 0; k < t->nc; k++){
+        NdNode *c = t->c[k];
+        if(strcmp(c->name, "PARAM")) continue;
+        int match = 0;
+        for(int q = 0; q < c->np; q++)
+            if(!strcmp(c->p[q].k, "id") && c->p[q].vl > 1 && !strcmp((const char*)c->p[q].v + 1, id)) match = 1;
+        if(!match) continue;
+        for(int q = 0; q < c->np; q++)
+            if(!strcmp(c->p[q].k, "value")){ nd_setraw(&c->p[q], 4, &v, 8); return 1; }
+    }
+    return 0;
+}
+static double nd_clamp(double v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+/* plugin: "gojira" | "petrucci" | "henson". 1 = yazildi. */
+static int ndsp_write(const char *plugin, const ToneProfile *p, double bass, double mid,
+                      double treble, double pres, const char *presetName, const char *outPath){
+    const char *dir, *kind;
+    if(!strcmp(plugin, "gojira"))        { dir = "Archetype Gojira";        kind = "G"; }
+    else if(!strcmp(plugin, "petrucci")) { dir = "Archetype Petrucci X";    kind = "P"; }
+    else if(!strcmp(plugin, "henson"))   { dir = "Archetype Tim Henson X";  kind = "H"; }
+    else return 0;
+    const char *pd = getenv("ProgramData"); if(!pd) pd = "C:\\ProgramData";
+    char tpl[600]; snprintf(tpl, sizeof tpl, "%s\\Neural DSP\\%s\\Default.xml", pd, dir);
+    FILE *f = fopen(tpl, "rb");
+    if(!f){ fprintf(stderr, "UYARI: %s eklentisi kurulu degil (sablon yok: %s)\n", dir, tpl); return 0; }
+    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    unsigned char *buf = malloc((size_t)n + 1);
+    if(fread(buf, 1, (size_t)n, f) != (size_t)n){ fclose(f); free(buf); return 0; }
+    fclose(f);
+    size_t pos = 0;
+    NdNode *root = nd_parse(buf, (size_t)n, &pos);
+    free(buf);
+    if(!root || pos != (size_t)n){ fprintf(stderr, "HATA: %s sablonu cozulemedi\n", dir); return 0; }
+
+    double g = nd_clamp(p->gain);
+    /* eklenti knoblari uc degerlerde kullanilmaz: 0.20..0.80 araligina sikistir */
+    #define NDEQ(x) ((x) < 0.20 ? 0.20 : ((x) > 0.80 ? 0.80 : (x)))
+    bass = NDEQ(bass); mid = NDEQ(mid); treble = NDEQ(treble); pres = NDEQ(pres);
+    if(*kind == 'G'){
+        /* ampType: 0 clean, 1 rhythm, 2 lead */
+        int ch = g < 0.35 ? 0 : (g < 0.62 ? 1 : 2);
+        double gl = nd_clamp(0.15 + 0.62*g);
+        nd_param(root, "ampType", ch);
+        const char *pre[2] = { "rhythmAmp", "leadAmp" };
+        for(int i = 0; i < 2; i++){
+            char k[64];
+            snprintf(k, sizeof k, "%sGain", pre[i]);     nd_param(root, k, gl);
+            snprintf(k, sizeof k, "%sBass", pre[i]);     nd_param(root, k, bass);
+            snprintf(k, sizeof k, "%sMid", pre[i]);      nd_param(root, k, mid);
+            snprintf(k, sizeof k, "%sTreble", pre[i]);   nd_param(root, k, treble);
+            snprintf(k, sizeof k, "%sPresence", pre[i]); nd_param(root, k, pres);
+        }
+        nd_param(root, "cleanAmpBass", bass); nd_param(root, "cleanAmpMid", mid);
+        nd_param(root, "cleanAmpTreble", treble);
+        nd_param(root, "gateThreshold", -62);
+        nd_param(root, "reverbActive", 1); nd_param(root, "reverbDryWet", 0.22);
+        nd_param(root, "delayActive", 0);
+        nd_param(root, "ampsActive", 1);
+        nd_param(root, "cabActive", 1);
+        for(int k = 0; k < root->np; k++)
+            if(!strcmp(root->p[k].k, "presetNameProp")) nd_setraw(&root->p[k], 5, presetName, strlen(presetName) + 1);
+    } else if(*kind == 'P'){
+        /* selectedAmp: 0 clean, 1 rhythm, 2 lead */
+        int ch = g < 0.45 ? 0 : (g < 0.70 ? 1 : 2);
+        nd_set_str(root, "selectedAmp", ch == 0 ? "0" : (ch == 1 ? "1" : "2"));
+        double gl = nd_clamp(0.52 + 0.42*g);
+        const char *pre[3] = { "clean", "rhythm", "lead" };
+        for(int i = 0; i < 3; i++){
+            char k[64];
+            snprintf(k, sizeof k, "%sGain", pre[i]);
+            nd_set_num(root, k, i == 0 ? nd_clamp(0.30 + 0.45*g) : gl);
+            snprintf(k, sizeof k, "%sBass", pre[i]);     nd_set_num(root, k, bass);
+            snprintf(k, sizeof k, "%sTreble", pre[i]);   nd_set_num(root, k, treble);
+            snprintf(k, sizeof k, "%sPresence", pre[i]); nd_set_num(root, k, pres);
+            snprintf(k, sizeof k, "%sMid", pre[i]);      nd_set_num(root, k, mid);
+            snprintf(k, sizeof k, "%sMiddle", pre[i]);   nd_set_num(root, k, mid);
+        }
+        nd_set_bool(root, "leadSoar", g >= 0.70);
+        nd_set_bool(root, "gateActive", 1); nd_set_num(root, "gateThreshold", -90);
+        nd_set_bool(root, "delayActive", ch != 1); nd_set_num(root, "delayMix", 0.22); nd_set_num(root, "delayFeedback", 0.32);
+        nd_set_bool(root, "reverbActive", 1);      nd_set_num(root, "reverbMix", 0.14);
+        nd_set_str(root, "name", presetName);
+    } else {
+        /* selectedAmp: 0 acoustic, 1 rhythm (Cherubs), 2 lead (Pink) */
+        int ch = g < 0.45 ? 1 : 2;
+        nd_set_str(root, "selectedAmp", ch == 1 ? "1" : "2");
+        double gl = nd_clamp(0.18 + 0.85*g);
+        const char *pre[2] = { "rhythm", "lead" };
+        for(int i = 0; i < 2; i++){
+            char k[64];
+            snprintf(k, sizeof k, "%sGain", pre[i]);     nd_set_num(root, k, gl);
+            snprintf(k, sizeof k, "%sBass", pre[i]);     nd_set_num(root, k, bass);
+            snprintf(k, sizeof k, "%sTreble", pre[i]);   nd_set_num(root, k, treble);
+            snprintf(k, sizeof k, "%sPresence", pre[i]); nd_set_num(root, k, pres);
+            snprintf(k, sizeof k, "%sMiddle", pre[i]);   nd_set_num(root, k, mid);
+        }
+        nd_set_bool(root, "gateActive", 1); nd_set_num(root, "gateThreshold", -75);
+        nd_set_bool(root, "delayActive", 1); nd_set_num(root, "delayMix", 0.22); nd_set_num(root, "delayFeedback", 0.30);
+        nd_set_bool(root, "reverbActive", 1); nd_set_num(root, "reverbMix", 0.25);
+        nd_set_str(root, "name", presetName);
+    }
+    FILE *o = fopen(outPath, "wb");
+    if(!o){ fprintf(stderr, "HATA: yazilamadi: %s\n", outPath); return 0; }
+    nd_write(o, root);
+    fclose(o);
+    return 1;
+}
+
+/* ------------------------------------------------------------------ */
 /* Basit JSON dogrulayici: uretilen .hlx gercekten gecerli mi?          */
 /* String/anahtar/deger ve sus isaretlerini sayar; hata satirini verir. */
 /* ------------------------------------------------------------------ */
@@ -1707,6 +1900,7 @@ static void usage(void){
     printf("  -ir              IR/mikrofonlu kabin bloklari kullan\n");
     printf("  -ref <dosya>     dis referans (YouTube/forum notlari): gain=0.72;amfi=5150\n");
     printf("  -style <ad>      sanatci stili: gojira, petrucci, henson (amfi/kabin/efekt zinciri)\n");
+    printf("  -plugin <ad>     Neural DSP eklenti presetini yaz: gojira, petrucci, henson (.xml)\n");
     printf("  -wav <dosya.wav> cikarilan gitar izini WAV olarak yaz\n");
     printf("  -sheet <dosya>   musteri raporu (metin)\n");
     printf("  -csv             analiz degerlerini CSV olarak yaz\n");
@@ -1746,7 +1940,7 @@ static void json_escape_path(const char *s, char *out, size_t n){
 
 int main(int argc, char **argv){
     if(argc < 2){ usage(); return 1; }
-    const char *in = NULL, *out = NULL, *name = NULL, *stemPath = NULL, *sheetPath = NULL, *devKey = NULL, *jsonPath = NULL, *outDir = NULL, *refPath = NULL, *styleKey = NULL;
+    const char *in = NULL, *out = NULL, *name = NULL, *stemPath = NULL, *sheetPath = NULL, *devKey = NULL, *jsonPath = NULL, *outDir = NULL, *refPath = NULL, *styleKey = NULL, *pluginKey = NULL;
     int useIR = 0, csv = 0, verbose = 0;
     for(int i=1;i<argc;i++){
         if(!strcmp(argv[i],"-h")||!strcmp(argv[i],"--help")){ usage(); return 0; }
@@ -1762,6 +1956,7 @@ int main(int argc, char **argv){
         else if(!strcmp(argv[i],"-json") && i+1<argc) jsonPath = argv[++i];
         else if(!strcmp(argv[i],"-ref") && i+1<argc) refPath = argv[++i];
         else if(!strcmp(argv[i],"-style") && i+1<argc) styleKey = argv[++i];
+        else if(!strcmp(argv[i],"-plugin") && i+1<argc) pluginKey = argv[++i];
         else if(argv[i][0]=='-'){ fprintf(stderr,"Bilinmeyen secenek: %s\n", argv[i]); return 1; }
         else in = argv[i];
     }
@@ -1849,6 +2044,7 @@ int main(int argc, char **argv){
 
     /* --- sanatci stili: amfi/kabin/efekt zinciri stilden, gain+EQ analizden --- */
     static ToneProfile styleWork;
+    if(pluginKey && *pluginKey && (!styleKey || !strcmp(styleKey, "auto"))) styleKey = pluginKey;
     if(styleKey && *styleKey && strcmp(styleKey, "auto")){
         for(int i = 0; i < NSTYLE; i++) if(!strcmp(styleKey, STYLES[i].key)) g_style = &STYLES[i];
         if(!g_style){ fprintf(stderr, "HATA: bilinmeyen stil: %s (gojira, petrucci, henson)\n", styleKey); return 1; }
@@ -1968,6 +2164,16 @@ int main(int argc, char **argv){
     if(!write_hlx(out, safeName, p, useIR, dev, bass, mid, treble, pres,
                   snapNames, snapCount, 0)) return 3;
     if(!json_check(out)) return 4;
+    static char pluginOut[1700];
+    pluginOut[0] = 0;
+    if(pluginKey && *pluginKey){
+        char src2[1200]; snprintf(src2, sizeof src2, "%s", out);
+        char *dot2 = strrchr(src2, '.'); if(dot2) *dot2 = 0;
+        snprintf(pluginOut, sizeof pluginOut, "%s_%s.xml", src2, pluginKey);
+        if(ndsp_write(pluginKey, p, bass, mid, treble, pres, name, pluginOut))
+            printf("Eklenti preseti (%s): %s\n", pluginKey, pluginOut);
+        else pluginOut[0] = 0;
+    }
     printf("\nYazildi: %s\n", out);
     printf("Preset adi: %s\n", safeName);
 
@@ -2036,6 +2242,8 @@ int main(int argc, char **argv){
             fprintf(jf, "  \"input\": \"%s\",\n", jIn);
             fprintf(jf, "  \"preset\": \"%s\",\n", jOut);
             fprintf(jf, "  \"presetName\": \"%s\",\n", safeName);
+            if(pluginOut[0]){ char tp[1700], jp[1700]; local_to_utf8(pluginOut, tp, sizeof tp); json_escape_path(tp, jp, sizeof jp);
+                fprintf(jf, "  \"pluginPreset\": \"%s\",\n", jp); }
             if(stemPath && stem) fprintf(jf, "  \"stem\": \"%s\",\n", jStem);
             if(sheetPath) fprintf(jf, "  \"sheet\": \"%s\",\n", jSheet);
             fprintf(jf, "  \"device\": { \"label\": \"%s\", \"id\": %d, \"paths\": %d, \"snapshots\": %d },\n",

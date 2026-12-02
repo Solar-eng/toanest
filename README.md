@@ -196,3 +196,12 @@ Neural DSP Archetype eklentileri Helix'te çalışmaz; bunun yerine en yakın He
 | gojira | Bogner Überschall (German Ubersonic) + 4x12 Uber V30 | Gate, Scream 808, EQ, oda reverb |
 | petrucci | Mesa Mark IV Lead (Cali IV Lead) + 4x12 Cali V30 | Gate, comp, Minotaur, EQ, tape delay, plate |
 | henson | Archetype Lead (düşük gainde Essex A30) + Cali V30 | Gate, comp, Kinky Boost, EQ, Adriatic delay, hall |
+
+
+## Neural DSP eklenti presetleri (`-plugin`)
+
+`tonx song.wav -plugin gojira|petrucci|henson` Helix `.hlx` dosyasının yanına, kurulu Archetype eklentisinin kendi preset dosyasını (`<ad>_<eklenti>.xml`) yazar. Arayüzde stil seçip "Neural DSP eklenti presetini de yaz" kutusunu işaretle.
+
+- Şablon, eklentinin `C:\ProgramData\Neural DSP\<eklenti>\Default.xml` dosyasıdır; eklenti kurulu değilse uyarı verir.
+- Dosya JUCE ikili biçimindedir. Yalnızca amfi kanalı, gain, bass/mid/treble/presence, gate, delay ve reverb değerleri değişir; geri kalanı şablonla aynıdır.
+- Çıktıyı eklentinin `User` preset klasörüne kopyalayıp eklentiden yükle.

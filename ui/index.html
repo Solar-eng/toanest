@@ -373,6 +373,9 @@
         <option value="petrucci">Petrucci — Mark IV lead, delay + plate</option>
         <option value="henson">Tim Henson — Archetype Lead / Vox, parlak</option>
       </select>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:#9a9da4">
+        <input type="checkbox" id="plugin"> Neural DSP eklenti presetini de yaz (.xml — Archetype eklentisinde açılır)
+      </label>
     </div>
 
     <div style="margin-top:16px">
@@ -660,6 +663,7 @@ $('go').addEventListener('click', async ()=>{
   fd.append('name', $('pname').value || 'Toanest');
   fd.append('device', $('dev').value);
   fd.append('style', $('style').value);
+  if($('plugin').checked) fd.append('plugin','1');
   if($('ir').checked) fd.append('ir','1');
   if($('stem').checked) fd.append('stem','1');
   const rq = $('research').value.trim();

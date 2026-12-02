@@ -617,7 +617,12 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
     part_str(parts, np, "style", style, sizeof style);
     styleArg[0] = 0;
     if(!strcmp(style,"gojira") || !strcmp(style,"petrucci") || !strcmp(style,"henson"))
-        snprintf(styleArg, sizeof styleArg, " -style %s", style);
+        snprintf(styleArg, sizeof styleArg, " -style %s%s", style,
+                 part_flag(parts, np, "plugin") ? " -plugin " : "");
+    if(strstr(styleArg, "-plugin ")){
+        size_t L = strlen(styleArg);
+        snprintf(styleArg + L, sizeof styleArg - L, "%s", style);
+    }
     part_str(parts, np, "outdir", subdir, sizeof subdir);
     if(!name[0]) snprintf(name, sizeof name, "Toanest %s", base);
     utf8_to_local(name, nameL, sizeof nameL);
