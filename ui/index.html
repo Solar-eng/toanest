@@ -361,21 +361,11 @@
           <option value="helix">Helix Floor / Rack</option>
           <option value="helix_lt">Helix LT</option>
           <option value="native">Helix Native</option>
+          <option value="gojira">Neural DSP — Archetype Gojira</option>
+          <option value="petrucci">Neural DSP — Archetype Petrucci X</option>
+          <option value="henson">Neural DSP — Archetype Tim Henson X</option>
         </select>
       </div>
-    </div>
-
-    <div style="margin-top:16px">
-      <label class="f" for="style">Sanatçı stili <span style="text-transform:none;letter-spacing:0;color:#5c5f66">— amfi, kabin ve efekt zinciri</span></label>
-      <select id="style">
-        <option value="auto">Otomatik (şarkıdan tespit)</option>
-        <option value="gojira">Gojira — Duplantier (Bogner Überschall, sıkı metal)</option>
-        <option value="petrucci">Petrucci — Mark IV lead, delay + plate</option>
-        <option value="henson">Tim Henson — Archetype Lead / Vox, parlak</option>
-      </select>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:#9a9da4">
-        <input type="checkbox" id="plugin"> Neural DSP eklenti presetini de yaz (.xml — Archetype eklentisinde açılır)
-      </label>
     </div>
 
     <div style="margin-top:16px">
@@ -662,8 +652,6 @@ $('go').addEventListener('click', async ()=>{
   else fd.append('url', $('url').value.trim());
   fd.append('name', $('pname').value || 'Toanest');
   fd.append('device', $('dev').value);
-  fd.append('style', $('style').value);
-  if($('plugin').checked) fd.append('plugin','1');
   if($('ir').checked) fd.append('ir','1');
   if($('stem').checked) fd.append('stem','1');
   const rq = $('research').value.trim();
@@ -745,7 +733,7 @@ function render(j){
 
   const dl = $('dl'); dl.innerHTML = '';
   const items = [
-    ['HLX','Helix preseti', j.preset, 'h'],
+    [/\.xml$/i.test(j.preset||'') ? 'XML' : 'HLX', /\.xml$/i.test(j.preset||'') ? 'Eklenti preseti' : 'Helix preseti', j.preset, 'h'],
     ['TXT','Müşteri raporu', j.sheet, 'r'],
     ['WAV','Gitar izi', j.stem, 'w'],
     ['JSON','Ham analiz', j.preset ? '/api/download?kind=j' : null, 'j']

@@ -616,14 +616,6 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
     part_str(parts, np, "device", dev, sizeof dev);
     part_str(parts, np, "style", style, sizeof style);
     styleArg[0] = 0;
-    if(!strcmp(style,"gojira") || !strcmp(style,"petrucci") || !strcmp(style,"henson"))
-        snprintf(styleArg, sizeof styleArg, " -style %s%s", style,
-                 part_flag(parts, np, "plugin") ? " -plugin " : "");
-    if(strstr(styleArg, "-plugin ")){
-        size_t L = strlen(styleArg);
-        snprintf(styleArg + L, sizeof styleArg - L, "%s", style);
-    }
-    part_str(parts, np, "outdir", subdir, sizeof subdir);
     if(!name[0]) snprintf(name, sizeof name, "Toanest %s", base);
     utf8_to_local(name, nameL, sizeof nameL);
     snprintf(name, sizeof name, "%s", nameL);
@@ -669,7 +661,10 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
     const char *useIn = (sp > 0 && sp < sizeof shortPath) ? shortPath : srcwav;
 
     /* dosya adlari: preset <base>.hlx, yaninda rapor/json/gitar izi */
-    snprintf(hlx, sizeof hlx, "%s\\%s.hlx", target, base);
+    {
+        int isPlug = !strcmp(dev,"gojira") || !strcmp(dev,"petrucci") || !strcmp(dev,"henson");
+        snprintf(hlx, sizeof hlx, "%s\\%s.%s", target, base, isPlug ? "xml" : "hlx");
+    }
     snprintf(sh,  sizeof sh,  "%s\\%s_rapor.txt", target, base);
     snprintf(stw, sizeof stw, "%s\\%s_gitar_izi.wav", target, base);
     snprintf(js,  sizeof js,  "%s\\%s.json", target, base);

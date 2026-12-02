@@ -200,7 +200,7 @@ Neural DSP Archetype eklentileri Helix'te çalışmaz; bunun yerine en yakın He
 
 ## Neural DSP eklenti presetleri (`-plugin`)
 
-`tonx song.wav -plugin gojira|petrucci|henson` Helix `.hlx` dosyasının yanına, kurulu Archetype eklentisinin kendi preset dosyasını (`<ad>_<eklenti>.xml`) yazar. Arayüzde stil seçip "Neural DSP eklenti presetini de yaz" kutusunu işaretle.
+`tonx song.wav -dev gojira|petrucci|henson` hedef cihaz olarak Archetype eklentisini seçer ve yalnızca eklentinin preset dosyasını (`.xml`) yazar. Arayüzde "Hedef cihaz" listesinden seç.
 
 - Şablon, eklentinin `C:\ProgramData\Neural DSP\<eklenti>\Default.xml` dosyasıdır; eklenti kurulu değilse uyarı verir.
 - Dosya JUCE ikili biçimindedir. Yalnızca amfi kanalı, gain, bass/mid/treble/presence, gate, delay ve reverb değerleri değişir; geri kalanı şablonla aynıdır.

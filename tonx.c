@@ -1896,11 +1896,11 @@ static void usage(void){
     printf("  -o <dosya.hlx>   cikti preset (varsayilan: <outdir>/<giris>.hlx)\n");
   printf("  -outdir <klasor> butun ciktilari bu klasore yaz (yoksa olusturulur)\n");
     printf("  -n \"Preset Adi\"  preset adi\n");
-    printf("  -dev <cihaz>     hedef cihaz: hxstomp (varsayilan), hxstomp_xl, helix, helix_lt, native\n");
+    printf("  -dev <cihaz>     hedef cihaz: hxstomp (varsayilan), hxstomp_xl, helix, helix_lt, native,\n"
+           "                   gojira, petrucci, henson (Neural DSP Archetype eklentisi, .xml yazar)\n");
     printf("  -ir              IR/mikrofonlu kabin bloklari kullan\n");
     printf("  -ref <dosya>     dis referans (YouTube/forum notlari): gain=0.72;amfi=5150\n");
     printf("  -style <ad>      sanatci stili: gojira, petrucci, henson (amfi/kabin/efekt zinciri)\n");
-    printf("  -plugin <ad>     Neural DSP eklenti presetini yaz: gojira, petrucci, henson (.xml)\n");
     printf("  -wav <dosya.wav> cikarilan gitar izini WAV olarak yaz\n");
     printf("  -sheet <dosya>   musteri raporu (metin)\n");
     printf("  -csv             analiz degerlerini CSV olarak yaz\n");
@@ -1963,6 +1963,11 @@ int main(int argc, char **argv){
     if(!in){ usage(); return 1; }
 
     const Device *dev = &DEVICES[0];
+    /* hedef cihaz olarak Neural DSP eklentisi: sadece eklenti .xml'i yazilir */
+    int pluginDev = 0;
+    if(devKey && (!strcmp(devKey,"gojira") || !strcmp(devKey,"petrucci") || !strcmp(devKey,"henson"))){
+        pluginKey = devKey; pluginDev = 1; devKey = NULL;
+    }
     if(devKey){
         dev = NULL;
         for(int i=0;i<NDEV;i++) if(!strcmp(devKey, DEVICES[i].key)) dev = &DEVICES[i];
@@ -2161,18 +2166,29 @@ int main(int argc, char **argv){
         else         snprintf(snapNames[snapCount++], 48, "%s DUZ", shortP);
         if(snapCount > dev->snapshots) snapCount = dev->snapshots;
     }
-    if(!write_hlx(out, safeName, p, useIR, dev, bass, mid, treble, pres,
-                  snapNames, snapCount, 0)) return 3;
-    if(!json_check(out)) return 4;
     static char pluginOut[1700];
     pluginOut[0] = 0;
-    if(pluginKey && *pluginKey){
-        char src2[1200]; snprintf(src2, sizeof src2, "%s", out);
-        char *dot2 = strrchr(src2, '.'); if(dot2) *dot2 = 0;
-        snprintf(pluginOut, sizeof pluginOut, "%s_%s.xml", src2, pluginKey);
-        if(ndsp_write(pluginKey, p, bass, mid, treble, pres, name, pluginOut))
-            printf("Eklenti preseti (%s): %s\n", pluginKey, pluginOut);
-        else pluginOut[0] = 0;
+    if(pluginDev){
+        /* cikti: <out> .xml uzantili (.hlx verildiyse uzanti degisir) */
+        snprintf(pluginOut, sizeof pluginOut, "%s", out);
+        char *dt = strrchr(pluginOut, '.');
+        char *sl = strrchr(pluginOut, '\\'); if(!sl) sl = strrchr(pluginOut, '/');
+        if(dt && (!sl || dt > sl)) *dt = 0;
+        strncat(pluginOut, ".xml", sizeof pluginOut - strlen(pluginOut) - 1);
+        if(!ndsp_write(pluginKey, p, bass, mid, treble, pres, name, pluginOut)) return 3;
+        out = pluginOut;
+    } else {
+        if(!write_hlx(out, safeName, p, useIR, dev, bass, mid, treble, pres,
+                      snapNames, snapCount, 0)) return 3;
+        if(!json_check(out)) return 4;
+        if(pluginKey && *pluginKey){
+            char src2[1200]; snprintf(src2, sizeof src2, "%s", out);
+            char *dot2 = strrchr(src2, '.'); if(dot2) *dot2 = 0;
+            snprintf(pluginOut, sizeof pluginOut, "%s_%s.xml", src2, pluginKey);
+            if(ndsp_write(pluginKey, p, bass, mid, treble, pres, name, pluginOut))
+                printf("Eklenti preseti (%s): %s\n", pluginKey, pluginOut);
+            else pluginOut[0] = 0;
+        }
     }
     printf("\nYazildi: %s\n", out);
     printf("Preset adi: %s\n", safeName);
