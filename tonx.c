@@ -1333,6 +1333,47 @@ static void emit_common_flow(FILE *f, int dsp){
 
 /* Bir blok: parametre listesi (ad, deger) NULL ile biter.
  * Deger negatifse disarida birakilir. */
+/* ------------------------------------------------------------------ */
+/* Sanatci stilleri (Archetype: Gojira / Petrucci / Tim Henson ruhu)     */
+/* Neural DSP eklentisinin kendisi Helix'te yok; en yakin Helix amfi,    */
+/* kabin ve efekt zinciri kurulur. Gain analizden gelir, aralikla sinirli.*/
+/* ------------------------------------------------------------------ */
+typedef struct {
+    const char *key, *label;
+    const char *amp, *ampAlt; double altBelow;  /* gain < altBelow ise ampAlt */
+    const char *cab, *cabIR;
+    const char *drive; double driveAmt;
+    double gainMin, gainMax;
+    double gateSens;                 /* Horizon Gate hassasiyeti (0..1) */
+    int    comp;                     /* 1: sikistirici ekle */
+    const char *delay; double dTime, dFb, dMix;
+    const char *reverb; double rDecay, rMix;
+    double eqLowCut, eqHighCut, eqMidGain;
+} Style;
+
+static const Style STYLES[] = {
+ {"gojira","Gojira Archetype (Duplantier)",
+  "HD2_AmpGermanUbersonic", NULL, 0,
+  "HD2_Cab4x12UberV30","HD2_CabMicIr_4x12UberV30WithPan",
+  "HD2_DistScream808", 0.30, 0.62, 0.85, 0.80, 0,
+  NULL, 0,0,0,
+  "HD2_ReverbRoom", 0.30, 0.12, 85, 7500, 1.5},
+ {"petrucci","Petrucci Archetype (Mark IV / JP)",
+  "HD2_AmpCaliIVLead", NULL, 0,
+  "HD2_Cab4X12CaliV30","HD2_CabMicIr_4x12CaliV30WithPan",
+  "HD2_DistMinotaur", 0.20, 0.45, 0.78, 0.70, 1,
+  "HD2_DelayTransistorTape", 0.45, 0.32, 0.18,
+  "HD2_ReverbPlate", 0.45, 0.20, 80, 8000, 2.0},
+ {"henson","Tim Henson Archetype (Cherubs/Pink)",
+  "HD2_AmpArchetypeLead", "HD2_AmpEssexA30", 0.50,
+  "HD2_Cab4X12CaliV30","HD2_CabMicIr_4x12CaliV30WithPan",
+  "HD2_DistKinkyBoost", 0.35, 0.28, 0.72, 0.55, 1,
+  "HD2_DelayAdriaticDelay", 0.40, 0.30, 0.22,
+  "HD2_ReverbHall", 0.55, 0.25, 70, 9000, 0.0},
+};
+#define NSTYLE ((int)(sizeof(STYLES)/sizeof(STYLES[0])))
+static const Style *g_style = NULL;
+
 typedef struct { const char *k; double v; } Param;
 
 static void emit_block(FILE *f, int *first, const char *key, const char *model,
@@ -1371,18 +1412,29 @@ static const char *const *hx_model_params(const char *id){
     static const char *const ampSVT[]    = { "Drive","Bass","Mid","MidFreq","Treble","ChVol","Master",
                                              "UltraLo","UltraHi","Bright","EQ","33Hz","80Hz","150Hz","300Hz",
                                              "600Hz","900Hz","2kHz","5kHz","8kHz","EQLevel", NULL };
+    static const char *const ampCaliLead[] = { "LeadGain","LeadDrive","Bass","Mid","Treble","ChVol","Presence","Master",
+                                             "Sag","Ripple","Bias","BiasX", NULL };
+    static const char *const ampUber[]   = { "Drive","Bass","Mid","Treble","Presence","ChVol","Master",
+                                             "Sag","Ripple","Bias","BiasX", NULL };
+    static const char *const ampArch[]   = { "Drive","Bass","Mid","Treble","Presence","ChVol","Master",
+                                             "Sag","Hum","Ripple","Bias","BiasX","Depth", NULL };
+    static const char *const distKinky[] = { "Drive", NULL };
     static const char *const distDrive[] = { "Drive","Tone","Level", NULL };
     static const char *const distGain[]  = { "Gain","Tone","Level", NULL };
     static const char *const distSustain[]= { "Sustain","Tone","Level", NULL };
     static const char *const distFuzz[]  = { "Fuzz","Level", NULL };
     if(!strncmp(id, "HD2_Amp", 7)){
         if(!strcmp(id, "HD2_AmpEssexA30"))   return ampEssex;
+        if(!strcmp(id, "HD2_AmpCaliIVLead")) return ampCaliLead;
+        if(!strcmp(id, "HD2_AmpGermanUbersonic") || !strcmp(id, "HD2_AmpLine6Elektrik")) return ampUber;
+        if(!strcmp(id, "HD2_AmpArchetypeLead")) return ampArch;
         if(!strcmp(id, "HD2_AmpRevvGenRed")) return ampRevv;
         if(!strcmp(id, "HD2_AmpLine6Badonk"))return ampBadonk;
         if(!strcmp(id, "HD2_AmpGSG100"))     return ampGSG;
         if(!strcmp(id, "HD2_AmpSVT4Pro"))    return ampSVT;
         return ampCommon;
     }
+    if(!strcmp(id, "HD2_DistKinkyBoost")) return distKinky;
     if(!strcmp(id, "HD2_DistScream808") || !strcmp(id, "HD2_DistMinotaur") ||
        !strcmp(id, "HD2_DistTeemah")    || !strcmp(id, "HD2_DistKinkyBoost")) return distGain;
     if(!strcmp(id, "HD2_DistRamsHead")  || !strcmp(id, "HD2_DistTriangleFuzz") ||
@@ -1443,53 +1495,91 @@ static int write_hlx(const char *out, const char *name, const ToneProfile *p, in
      * IR modeli yoksa kabin modeli kullanilir; cihaz bilinmeyen model kabul etmez. */
     const char *cabModel = (useIR && p->cabIR) ? p->cabIR : p->cab;
     int hasCab = cabModel && *cabModel;
-    int nblk = (p->drive ? 1 : 0) + 1 + (hasCab ? 1 : 0);
+    /* zincir: [gate] [comp] [drive] amp [cab] [eq] [delay] [reverb]
+     * (stil secili degilse eski: [drive] amp [cab]) */
+    const Style *st = g_style;
+    enum { K_GATE, K_COMP, K_DRIVE, K_AMP, K_CAB, K_EQ, K_DELAY, K_REV };
+    int kinds[10], nk = 0;
+    if(st) kinds[nk++] = K_GATE;
+    if(st && st->comp) kinds[nk++] = K_COMP;
+    if(p->drive) kinds[nk++] = K_DRIVE;
+    kinds[nk++] = K_AMP;
+    if(hasCab) kinds[nk++] = K_CAB;
+    if(st) kinds[nk++] = K_EQ;
+    if(st && st->delay) kinds[nk++] = K_DELAY;
+    if(st && st->reverb) kinds[nk++] = K_REV;
+    /* cihazin blok sinirini asarsa once EQ, sonra comp, sonra reverb atilir */
+    int drops[3] = { K_EQ, K_COMP, K_REV };
+    for(int d = 0; d < 3 && nk > dev->maxBlocks; d++){
+        for(int i = 0; i < nk; i++) if(kinds[i] == drops[d]){
+            for(int j = i; j < nk-1; j++) kinds[j] = kinds[j+1];
+            nk--; break;
+        }
+    }
+    int nblk = nk;
     fprintf(f, "    \"dsp0\" : {\n");
     emit_common_flow(f, 0);
     fprintf(f, ",\n");
 
-    int written = 0;
-    if(p->drive){
-        Param ps[6];
-        /* drive bloklari model ailesine gore farkli dugme adlari kullanir
-         * (Scream808: Gain, Fuzz: Fuzz/Sustain); kabul edilmeyen ad
-         * emit_block_line icinde zaten atiliyor. */
-        ps[0] = (Param){"Drive", p->driveAmt};
-        ps[1] = (Param){"Gain",  p->driveAmt};
-        ps[2] = (Param){"Fuzz",  p->driveAmt};
-        ps[3] = (Param){"Sustain", p->driveAmt};
-        ps[4] = (Param){"Tone", 0.55};
-        ps[5] = (Param){"Level", 0.60};
-        emit_block_line(f, "      ", "block0", p->drive, 0, ps, 6);
-        fprintf(f, ",\n");
-        written++;
-    }
-    {
-        /* sadece amfinin gercekten kabul ettigi parametreler yazilir
-         * (filtreleme emit_block_line icinde) */
-        Param ps[10];
-        int n = 0;
-        ps[n++] = (Param){"Drive", p->gain};
-        ps[n++] = (Param){"Bass", bass};
-        ps[n++] = (Param){"Mid", mid};
-        ps[n++] = (Param){"Treble", treble};
-        ps[n++] = (Param){"Presence", pres};
-        ps[n++] = (Param){"ChVol", 0.85};
-        ps[n++] = (Param){"Master", 1.0};
-        ps[n++] = (Param){"Sag", 0.5};
-        ps[n++] = (Param){"Hum", 0.5};
-        ps[n++] = (Param){"Ripple", 0.5};
-        char key[16]; snprintf(key, sizeof key, "block%d", written);
-        emit_block_line(f, "      ", key, p->amp, 1, ps, n);
-        fprintf(f, ",\n");
-        written++;
-    }
-    if(hasCab){
-        char key[16]; snprintf(key, sizeof key, "block%d", written);
-        /* kabin blogu ve cab0 referansi ayni model olmali */
-        fprintf(f, "      \"%s\" : { \"@model\" : \"%s\", \"@position\" : %d, \"@no_snapshot_bypass\" : false, \"@enabled\" : true, \"@path\" : 0, \"@type\" : 4, \"@cab\" : \"cab0\", \"@mic\" : 5, \"LowCut\" : 80, \"HighCut\" : 8000, \"Distance\" : 3.0, \"Level\" : 0, \"EarlyReflections\" : 0 },\n",
-                key, cabModel, written);
-        fprintf(f, "      \"cab0\" : { \"@model\" : \"%s\", \"@mic\" : 5, \"LowCut\" : 80, \"HighCut\" : 8000, \"Distance\" : 3.0, \"Level\" : 0, \"@enabled\" : true, \"EarlyReflections\" : 0 }\n", cabModel);
+    for(int i = 0; i < nk; i++){
+        char key[16]; snprintf(key, sizeof key, "block%d", i);
+        switch(kinds[i]){
+        case K_GATE: {
+            Param ps[3] = { {"Mode", 1}, {"Sensitivity", st->gateSens}, {"Level", 0} };
+            emit_block_line(f, "      ", key, "HD2_GateHorizonGate", 0, ps, 3);
+            break; }
+        case K_COMP: {
+            Param ps[3] = { {"Compression", 0.40}, {"Release", 0.25}, {"Level", 0.65} };
+            emit_block_line(f, "      ", key, "HD2_CompressorOptoComp", 0, ps, 3);
+            break; }
+        case K_DRIVE: {
+            Param ps[6];
+            /* her drive ailesi kendi dugme adini kullanir; kabul edilmeyen atilir */
+            ps[0] = (Param){"Drive", p->driveAmt};
+            ps[1] = (Param){"Gain",  p->driveAmt};
+            ps[2] = (Param){"Fuzz",  p->driveAmt};
+            ps[3] = (Param){"Sustain", p->driveAmt};
+            ps[4] = (Param){"Tone", 0.55};
+            ps[5] = (Param){"Level", 0.60};
+            emit_block_line(f, "      ", key, p->drive, 0, ps, 6);
+            break; }
+        case K_AMP: {
+            Param ps[14]; int n = 0;
+            ps[n++] = (Param){"Drive", p->gain};
+            ps[n++] = (Param){"LeadGain", p->gain};
+            ps[n++] = (Param){"LeadDrive", 0.50};
+            ps[n++] = (Param){"Bass", bass};
+            ps[n++] = (Param){"Mid", mid};
+            ps[n++] = (Param){"Treble", treble};
+            ps[n++] = (Param){"Presence", pres};
+            ps[n++] = (Param){"ChVol", 0.85};
+            ps[n++] = (Param){"Master", 1.0};
+            ps[n++] = (Param){"Sag", 0.5};
+            ps[n++] = (Param){"Hum", 0.5};
+            ps[n++] = (Param){"Ripple", 0.5};
+            emit_block_line(f, "      ", key, p->amp, 1, ps, n);
+            break; }
+        case K_CAB:
+            /* kabin blogu ve cab0 referansi ayni model olmali */
+            fprintf(f, "      \"%s\" : { \"@model\" : \"%s\", \"@position\" : %d, \"@no_snapshot_bypass\" : false, \"@enabled\" : true, \"@path\" : 0, \"@type\" : 4, \"@cab\" : \"cab0\", \"@mic\" : 5, \"LowCut\" : 80, \"HighCut\" : 8000, \"Distance\" : 3.0, \"Level\" : 0%s }",
+                    key, cabModel, i, strstr(cabModel,"MicIr") ? "" : ", \"EarlyReflections\" : 0");
+            fprintf(f, ",\n      \"cab0\" : { \"@model\" : \"%s\", \"@mic\" : 5, \"LowCut\" : 80, \"HighCut\" : 8000, \"Distance\" : 3.0, \"Level\" : 0, \"@enabled\" : true%s }", cabModel, strstr(cabModel,"MicIr") ? "" : ", \"EarlyReflections\" : 0");
+            break;
+        case K_EQ: {
+            Param ps[5] = { {"LowCut", st->eqLowCut}, {"HighCut", st->eqHighCut},
+                            {"MidFreq", 800}, {"MidGain", st->eqMidGain}, {"Level", 0} };
+            emit_block_line(f, "      ", key, "HD2_EQParametric", 0, ps, 5);
+            break; }
+        case K_DELAY: {
+            Param ps[5] = { {"Time", st->dTime}, {"Feedback", st->dFb}, {"Mix", st->dMix}, {"Level", 0}, {"TempoSync1", 0} };
+            emit_block_line(f, "      ", key, st->delay, 7, ps, 4);
+            break; }
+        case K_REV: {
+            Param ps[3] = { {"Decay", st->rDecay}, {"Mix", st->rMix}, {"Level", 0} };
+            emit_block_line(f, "      ", key, st->reverb, 7, ps, 3);
+            break; }
+        }
+        fprintf(f, (i < nk-1) ? ",\n" : "\n");
     }
     fprintf(f, "    },\n");
 
@@ -1616,6 +1706,7 @@ static void usage(void){
     printf("  -dev <cihaz>     hedef cihaz: hxstomp (varsayilan), hxstomp_xl, helix, helix_lt, native\n");
     printf("  -ir              IR/mikrofonlu kabin bloklari kullan\n");
     printf("  -ref <dosya>     dis referans (YouTube/forum notlari): gain=0.72;amfi=5150\n");
+    printf("  -style <ad>      sanatci stili: gojira, petrucci, henson (amfi/kabin/efekt zinciri)\n");
     printf("  -wav <dosya.wav> cikarilan gitar izini WAV olarak yaz\n");
     printf("  -sheet <dosya>   musteri raporu (metin)\n");
     printf("  -csv             analiz degerlerini CSV olarak yaz\n");
@@ -1655,7 +1746,7 @@ static void json_escape_path(const char *s, char *out, size_t n){
 
 int main(int argc, char **argv){
     if(argc < 2){ usage(); return 1; }
-    const char *in = NULL, *out = NULL, *name = NULL, *stemPath = NULL, *sheetPath = NULL, *devKey = NULL, *jsonPath = NULL, *outDir = NULL, *refPath = NULL;
+    const char *in = NULL, *out = NULL, *name = NULL, *stemPath = NULL, *sheetPath = NULL, *devKey = NULL, *jsonPath = NULL, *outDir = NULL, *refPath = NULL, *styleKey = NULL;
     int useIR = 0, csv = 0, verbose = 0;
     for(int i=1;i<argc;i++){
         if(!strcmp(argv[i],"-h")||!strcmp(argv[i],"--help")){ usage(); return 0; }
@@ -1670,6 +1761,7 @@ int main(int argc, char **argv){
         else if(!strcmp(argv[i],"-v")) verbose = 1;
         else if(!strcmp(argv[i],"-json") && i+1<argc) jsonPath = argv[++i];
         else if(!strcmp(argv[i],"-ref") && i+1<argc) refPath = argv[++i];
+        else if(!strcmp(argv[i],"-style") && i+1<argc) styleKey = argv[++i];
         else if(argv[i][0]=='-'){ fprintf(stderr,"Bilinmeyen secenek: %s\n", argv[i]); return 1; }
         else in = argv[i];
     }
@@ -1753,6 +1845,26 @@ int main(int argc, char **argv){
         if(verbose)
             fprintf(stderr, "  [referans] gain=%s amfi ipucu=%s\n",
                     ref.haveGain ? "var" : "yok", ref.ampHint >= 0 ? PROFILES[ref.ampHint].label : "yok");
+    }
+
+    /* --- sanatci stili: amfi/kabin/efekt zinciri stilden, gain+EQ analizden --- */
+    static ToneProfile styleWork;
+    if(styleKey && *styleKey && strcmp(styleKey, "auto")){
+        for(int i = 0; i < NSTYLE; i++) if(!strcmp(styleKey, STYLES[i].key)) g_style = &STYLES[i];
+        if(!g_style){ fprintf(stderr, "HATA: bilinmeyen stil: %s (gojira, petrucci, henson)\n", styleKey); return 1; }
+        styleWork = *p;
+        double g = p->gain;
+        if(g < g_style->gainMin) g = g_style->gainMin;
+        if(g > g_style->gainMax) g = g_style->gainMax;
+        styleWork.gain = g;
+        styleWork.label = g_style->label;
+        styleWork.amp = (g_style->ampAlt && g < g_style->altBelow) ? g_style->ampAlt : g_style->amp;
+        styleWork.cab = g_style->cab;
+        styleWork.cabIR = g_style->cabIR;
+        styleWork.drive = g_style->drive;
+        styleWork.driveAmt = g_style->driveAmt;
+        p = &styleWork;
+        pi = 0;
     }
 
     printf("\n--- Spektral ozellikler (gitar cerceveleri) ---\n");

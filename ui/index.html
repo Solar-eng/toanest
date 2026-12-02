@@ -366,6 +366,16 @@
     </div>
 
     <div style="margin-top:16px">
+      <label class="f" for="style">Sanatçı stili <span style="text-transform:none;letter-spacing:0;color:#5c5f66">— amfi, kabin ve efekt zinciri</span></label>
+      <select id="style">
+        <option value="auto">Otomatik (şarkıdan tespit)</option>
+        <option value="gojira">Gojira — Duplantier (Bogner Überschall, sıkı metal)</option>
+        <option value="petrucci">Petrucci — Mark IV lead, delay + plate</option>
+        <option value="henson">Tim Henson — Archetype Lead / Vox, parlak</option>
+      </select>
+    </div>
+
+    <div style="margin-top:16px">
       <label class="f" for="outdir">Kayıt klasörü <span style="text-transform:none;letter-spacing:0;color:#5c5f66">— .hlx ve raporlar buraya yazılır</span></label>
       <div class="outrow">
         <input type="text" id="outdir" spellcheck="false" placeholder="C:\Users\…\Documents\Toanest">
@@ -649,6 +659,7 @@ $('go').addEventListener('click', async ()=>{
   else fd.append('url', $('url').value.trim());
   fd.append('name', $('pname').value || 'Toanest');
   fd.append('device', $('dev').value);
+  fd.append('style', $('style').value);
   if($('ir').checked) fd.append('ir','1');
   if($('stem').checked) fd.append('stem','1');
   const rq = $('research').value.trim();

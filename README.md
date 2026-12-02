@@ -184,3 +184,15 @@ tonx.exe sarki.wav -ref notlar.txt
 
 Arayuzde bunu otomatik yapmak icin: `GET /api/research?q=<sorgu>`
 ve analizde multipart `research=<sorgu>` alani.
+
+
+## Sanatçı stilleri (`-style`)
+
+Arayüzde "Sanatçı stili" veya komut satırında `-style gojira|petrucci|henson`.
+Neural DSP Archetype eklentileri Helix'te çalışmaz; bunun yerine en yakın Helix amfi/kabin/efekt zinciri kurulur. Gain ve EQ şarkı analizinden gelir, stilin aralığına sıkıştırılır.
+
+| Stil | Amfi | Zincir |
+|---|---|---|
+| gojira | Bogner Überschall (German Ubersonic) + 4x12 Uber V30 | Gate, Scream 808, EQ, oda reverb |
+| petrucci | Mesa Mark IV Lead (Cali IV Lead) + 4x12 Cali V30 | Gate, comp, Minotaur, EQ, tape delay, plate |
+| henson | Archetype Lead (düşük gainde Essex A30) + Cali V30 | Gate, comp, Kinky Boost, EQ, Adriatic delay, hall |

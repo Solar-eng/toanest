@@ -602,7 +602,7 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
         }
     }
 
-    char name[300], dev[64], subdir[200], nameL[300], research[300];
+    char name[300], dev[64], subdir[200], nameL[300], research[300], style[32], styleArg[64];
     int refReady = 0;
     part_str(parts, np, "research", research, sizeof research);
     if(research[0]){
@@ -614,6 +614,10 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
     }
     part_str(parts, np, "name", name, sizeof name);
     part_str(parts, np, "device", dev, sizeof dev);
+    part_str(parts, np, "style", style, sizeof style);
+    styleArg[0] = 0;
+    if(!strcmp(style,"gojira") || !strcmp(style,"petrucci") || !strcmp(style,"henson"))
+        snprintf(styleArg, sizeof styleArg, " -style %s", style);
     part_str(parts, np, "outdir", subdir, sizeof subdir);
     if(!name[0]) snprintf(name, sizeof name, "Toanest %s", base);
     utf8_to_local(name, nameL, sizeof nameL);
@@ -667,15 +671,15 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
 
     char cmd[8192];
     snprintf(cmd, sizeof cmd,
-        "\"%s\\tonx.exe\" \"%s\" -o \"%s\" -n \"%s\" -dev %s -sheet \"%s\" -json \"%s\"%s%s%s",
-        g_work, useIn, hlx, name, dev, sh, js,
+        "\"%s\\tonx.exe\" \"%s\" -o \"%s\" -n \"%s\" -dev %s%s -sheet \"%s\" -json \"%s\"%s%s%s",
+        g_work, useIn, hlx, name, dev, styleArg, sh, js,
         part_flag(parts, np, "ir") ? " -ir" : "",
         part_flag(parts, np, "stem") ? " -wav" : "",
         refReady ? " -ref \"research_ref.txt\"" : "");
     if(part_flag(parts, np, "stem"))
         snprintf(cmd, sizeof cmd,
-            "\"%s\\tonx.exe\" \"%s\" -o \"%s\" -n \"%s\" -dev %s -sheet \"%s\" -json \"%s\"%s -wav \"%s\"%s",
-            g_work, useIn, hlx, name, dev, sh, js,
+            "\"%s\\tonx.exe\" \"%s\" -o \"%s\" -n \"%s\" -dev %s%s -sheet \"%s\" -json \"%s\"%s -wav \"%s\"%s",
+            g_work, useIn, hlx, name, dev, styleArg, sh, js,
             part_flag(parts, np, "ir") ? " -ir" : "", stw,
             refReady ? " -ref \"research_ref.txt\"" : "");
 
