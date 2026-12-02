@@ -1,0 +1,27 @@
+# derlenmiş dosyalar (kaynak + BASLAT.bat ile yeniden üretilir)
+*.exe
+tools/*.exe
+
+# araç çıktıları / geçici
+sunucu_log.txt
+research_*.txt
+*.wav
+*.hlx
+*.json
+!ornek/*.hlx
+!ornek/*.json
+
+# yedekler ve eski sürümler depoda tutulmaz
+tonx_backup_*.c
+tonx_server_backup_*.c
+tonx_v0*.c
+ui/index_backup_*.html
+models_web*.txt
+refdbg.c
+
+# ayarlar: kullanıcıya özel (klasör yolu)
+ayarlar.txt
+
+# örnek çıktı raporları
+*_rapor.txt
+*_gitar_izi.wav

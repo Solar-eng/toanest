@@ -1,0 +1,57 @@
+{
+  "schema" : "L6Preset",
+  "version" : 6,
+  "meta" : {
+    "name" : "Ornek Metal",
+    "application" : "TONX",
+    "modifieddate" : 1771114176,
+    "appversion" : 58851328,
+    "build_sha" : ""
+  },
+  "data" : {
+    "device" : 2162944,
+    "meta" : { "name" : "Ornek Metal", "build_sha" : "" },
+    "tone" : {
+  "variax" : { "@model" : "@variax", "@variax_model" : 0, "@variax_str1level" : 1, "@variax_str2level" : 1, "@variax_str3level" : 1, "@variax_str4level" : 1, "@variax_str5level" : 1, "@variax_str6level" : 1, "@variax_lockctrls" : 0, "@variax_magmode" : true, "@variax_toneknob" : 0, "@variax_volumeknob" : 0, "@variax_customtuning" : false },
+  "dtdual" : { "@model" : "@dt", "@dt_topology" : 0, "@dt_tubeconfig" : 0, "@dt_channel" : 0, "@dt_reverb" : 1, "@dt_poweramp" : 1, "@dt_12ax7boost" : 0, "@dt_bplusvoltage" : 0, "@dt_feedbackcap" : 0, "@dt_revmix" : 0.25 },
+  "dt0" : { "@model" : "@dt", "@dt_topology" : 0, "@dt_tubeconfig" : 0, "@dt_channel" : 0, "@dt_reverb" : 1, "@dt_poweramp" : 1, "@dt_12ax7boost" : 0, "@dt_bplusvoltage" : 0, "@dt_feedbackcap" : 0, "@dt_revmix" : 0.25 },
+  "dt1" : { "@model" : "@dt", "@dt_topology" : 0, "@dt_tubeconfig" : 0, "@dt_channel" : 0, "@dt_reverb" : 1, "@dt_poweramp" : 1, "@dt_12ax7boost" : 0, "@dt_bplusvoltage" : 0, "@dt_feedbackcap" : 0, "@dt_revmix" : 0.25 },
+  "powercabdual" : { "@model" : "@powercab", "@powercab_color" : 0, "@powercab_mic" : 0, "@powercab_flatlevel" : 0, "@powercab_irlevel" : -18, "@powercab_hicut" : 20100, "@powercab_lowcut" : 19.9, "@powercab_distance" : 3.5, "@powercab_speakerlevel" : -15, "@powercab_userir" : 0, "@powercab_speaker" : 0 },
+  "powercab0" : { "@model" : "@powercab", "@powercab_color" : 0, "@powercab_mic" : 0, "@powercab_flatlevel" : 0, "@powercab_irlevel" : -18, "@powercab_hicut" : 20100, "@powercab_lowcut" : 19.9, "@powercab_distance" : 3.5, "@powercab_speakerlevel" : -15, "@powercab_userir" : 0, "@powercab_speaker" : 0 },
+  "powercab1" : { "@model" : "@powercab", "@powercab_color" : 0, "@powercab_mic" : 0, "@powercab_flatlevel" : 0, "@powercab_irlevel" : -18, "@powercab_hicut" : 20100, "@powercab_lowcut" : 19.9, "@powercab_distance" : 3.5, "@powercab_speakerlevel" : -15, "@powercab_userir" : 0, "@powercab_speaker" : 0 },
+  "global" : { "@model" : "@global_params", "@PowercabVoicing" : 0, "@topology0" : "A", "@cursor_dsp" : 0, "@PowercabMode" : 0, "@guitarpad" : 0, "@pedalstate" : 2, "@cursor_group" : "block2", "@DtSelect" : 2, "@tempo" : 120, "@current_snapshot" : 0, "@topology1" : "A", "@PowercabSelect" : 2, "@guitarinputZ" : 0 },
+  "irUuidTable" : {},
+  "controller" : {},
+  "footswitch" : {},
+  "dsp0" : {
+      "split" : { "@model" : "HD2_AppDSPFlowSplitY", "@enabled" : true, "bypass" : false, "@position" : 0, "BalanceA" : 0.5, "BalanceB" : 0.5 },
+      "inputA" : { "@model" : "HD2_AppDSPFlow1Input", "@input" : 0, "noiseGate" : true, "decay" : 0.1, "threshold" : -60 },
+      "inputB" : { "@model" : "HD2_AppDSPFlow2Input", "@input" : 0, "noiseGate" : false, "decay" : 0.5, "threshold" : -48 },
+      "join" : { "@model" : "HD2_AppDSPFlowJoin", "B Pan" : 0.5, "B Level" : 0, "A Level" : 0, "A Pan" : 0.5, "@position" : 8, "Level" : 0, "@enabled" : true, "B Polarity" : false },
+      "outputA" : { "@model" : "HD2_AppDSPFlowOutput", "@output" : 1, "pan" : 0.5, "gain" : 0 },
+      "outputB" : { "@model" : "HD2_AppDSPFlowOutput", "@output" : 0, "pan" : 0.5, "gain" : 0 }
+    ,
+    "block0" : { "@model" : "HD2_DistScream808", "@position" : 0, "@no_snapshot_bypass" : false, "@enabled" : true, "@path" : 0, "@type" : 0, "@stereo" : false, "Drive" : 0.4000, "Tone" : 0.55, "Level" : 0.6 },
+    "block1" : { "@model" : "HD2_AmpCaliRectifire", "@position" : 1, "@no_snapshot_bypass" : false, "@enabled" : true, "@path" : 0, "@type" : 1, "@bypassvolume" : 1, "Drive" : 0.7200, "Bass" : 0.5500, "Mid" : 0.4200, "Treble" : 0.5200, "Presence" : 0.5500, "ChVol" : 0.85, "Master" : 1, "Sag" : 0.5, "Hum" : 0.5, "Ripple" : 0.5, "Bias" : 0.5, "BiasX" : 0.5 },
+    "block2" : { "@model" : "HD2_Cab4X12CaliV30", "@position" : 2, "@no_snapshot_bypass" : false, "@enabled" : true, "@path" : 0, "@type" : 4, "@cab" : "cab0", "@mic" : 5, "LowCut" : 80, "HighCut" : 8000, "Distance" : 1.5, "Level" : 0, "EarlyReflections" : 0 },
+    "cab0" : { "@model" : "HD2_Cab4X12CaliV30", "@mic" : 5, "LowCut" : 80, "HighCut" : 8000, "Distance" : 1.5, "Level" : 0, "@enabled" : true, "EarlyReflections" : 0 }
+  },
+  "dsp1" : {
+      "split" : { "@model" : "HD2_AppDSPFlowSplitY", "@enabled" : true, "bypass" : false, "@position" : 0, "BalanceA" : 0.5, "BalanceB" : 0.5 },
+      "inputA" : { "@model" : "HD2_AppDSPFlow1Input", "@input" : 1, "noiseGate" : true, "decay" : 0.1, "threshold" : -60 },
+      "inputB" : { "@model" : "HD2_AppDSPFlow2Input", "@input" : 1, "noiseGate" : false, "decay" : 0.5, "threshold" : -48 },
+      "join" : { "@model" : "HD2_AppDSPFlowJoin", "B Pan" : 0.5, "B Level" : 0, "A Level" : 0, "A Pan" : 0.5, "@position" : 8, "Level" : 0, "@enabled" : true, "B Polarity" : false },
+      "outputA" : { "@model" : "HD2_AppDSPFlowOutput", "@output" : 1, "pan" : 0.5, "gain" : 0 },
+      "outputB" : { "@model" : "HD2_AppDSPFlowOutput", "@output" : 0, "pan" : 0.5, "gain" : 0 }
+  },
+  "snapshot0" : { "@name" : "SNAPSHOT 1", "@tempo" : 120, "@valid" : true, "@pedalstate" : 2, "@ledcolor" : 0, "blocks" : { "dsp0" : { "block0" : true, "block1" : true, "block2" : true } }, "controllers" : {} },
+  "snapshot1" : { "@name" : "SNAPSHOT 2", "@tempo" : 120, "@valid" : false, "@pedalstate" : 2, "@ledcolor" : 0, "blocks" : {}, "controllers" : {} },
+  "snapshot2" : { "@name" : "SNAPSHOT 3", "@tempo" : 120, "@valid" : false, "@pedalstate" : 2, "@ledcolor" : 0, "blocks" : {}, "controllers" : {} },
+  "snapshot3" : { "@name" : "SNAPSHOT 4", "@tempo" : 120, "@valid" : false, "@pedalstate" : 2, "@ledcolor" : 0, "blocks" : {}, "controllers" : {} },
+  "snapshot4" : { "@name" : "SNAPSHOT 5", "@tempo" : 120, "@valid" : false, "@pedalstate" : 2, "@ledcolor" : 0, "blocks" : {}, "controllers" : {} },
+  "snapshot5" : { "@name" : "SNAPSHOT 6", "@tempo" : 120, "@valid" : false, "@pedalstate" : 2, "@ledcolor" : 0, "blocks" : {}, "controllers" : {} },
+  "snapshot6" : { "@name" : "SNAPSHOT 7", "@tempo" : 120, "@valid" : false, "@pedalstate" : 2, "@ledcolor" : 0, "blocks" : {}, "controllers" : {} },
+  "snapshot7" : { "@name" : "SNAPSHOT 8", "@tempo" : 120, "@valid" : false, "@pedalstate" : 2, "@ledcolor" : 0, "blocks" : {}, "controllers" : {} }
+}
+  }
+}
