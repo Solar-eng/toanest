@@ -1867,6 +1867,19 @@ int main(int argc, char **argv){
         pi = 0;
     }
 
+    /* drive bloku amfinin onunde "sıkılastirici": amfi gain'i yukseldikce
+     * boost az (0.15), dusukken fazla (0.45) acilir; sabit profil degeri degil
+     * analizden gelen gain'e bagli. Fuzz profili kendi degerini korur. */
+    if(p->drive && strcmp(p->drive, "HD2_DistRamsHead") && pi != 8){
+        static ToneProfile drvWork;
+        drvWork = *p;
+        double d = 0.45 - 0.30 * p->gain;
+        if(g_style) d = 0.5*d + 0.5*p->driveAmt;
+        if(d < 0.10) d = 0.10; if(d > 0.55) d = 0.55;
+        drvWork.driveAmt = d;
+        p = &drvWork;
+    }
+
     printf("\n--- Spektral ozellikler (gitar cerceveleri) ---\n");
     for(int b=0;b<NBANDS;b++) printf("  %-9s %+6.2f dB\n", BAND_N[b], ft.band[b]);
     printf("  egim (tilt)        %+6.2f dB\n", ft.tilt);
