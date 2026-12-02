@@ -1,4 +1,4 @@
-# RIFFTONE (TONX v0.5) — Şarkıdan gitar tonu çıkarımı → Line 6 Helix (`.hlx`)
+# Toanest (TONX v0.6) — Şarkıdan gitar tonu çıkarımı → Line 6 Helix (`.hlx`)
 
 Saf C (C99), harici bağımlılığı olmayan komut satırı aracı.
 Bir şarkıyı (veya gitar kaydını) dinler, gitarın bulunduğu saniyeleri ayırır,
@@ -6,10 +6,10 @@ spektral zarftan ton karakterini çıkarır ve doğrudan **HX Edit**'in açtığ
 `.hlx` preset dosyasını üretir. Müşteriye verilecek ton raporu ve gitar izi de
 yanında çıkar.
 
-## Arayüz (RIFFTONE)
+## Arayüz (Toanest)
 
 Klasördeki **`BASLAT.bat`** dosyasına çift tıkla → tarayıcıda `http://127.0.0.1:8765` açılır
-(açılışta RIFFTONE yazısı gelir, tıklayınca veya ~3 sn sonra stüdyo görünür):
+(açılışta Toanest yazısı gelir, tıklayınca veya ~3 sn sonra stüdyo görünür):
 
 1. Şarkıyı kutuya sürükle veya tıkla-seç — **WAV, MP3, M4A, OGG, FLAC** — ya da
    **YouTube bağlantısı** sekmesine link yapıştır (ses `tools/yt-dlp.exe` ile indirilir,
@@ -33,7 +33,7 @@ Her analiz kendi alt klasörüne yazılır:
     <şarkı>.json             ham analiz
 ```
 
-Varsayılan kayıt klasörü `C:\Users\<kullanıcı>\Documents\RIFFTONE`, ayar `ayarlar.txt`
+Varsayılan kayıt klasörü `C:\Users\<kullanıcı>\Documents\Toanest`, ayar `ayarlar.txt`
 (`cikti=...`) dosyasında tutulur. Klasör yoksa otomatik oluşturulur.
 
 Arayüzü `tonx_server.exe` sunar (C, WinSock, ek kütüphane yok). Yalnızca 127.0.0.1'e bağlanır,

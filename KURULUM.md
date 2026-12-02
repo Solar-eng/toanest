@@ -1,4 +1,4 @@
-# RIFFTONE — kurulum
+# Toanest — kurulum
 
 Depoda yalnızca kaynak kod var; derlenmiş `.exe` ve `tools/` içindeki
 üçüncü parti araçlar (ffmpeg, yt-dlp) bilerek eklenmedi.

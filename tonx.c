@@ -1608,7 +1608,7 @@ static int make_dirs(const char *path){
 
 /* ------------------------------------------------------------------ */
 static void usage(void){
-    printf("TONX v" TONX_VER " - sarki -> gitar tonu analizi -> Line 6 Helix .hlx preset\n\n");
+    printf("Toanest v" TONX_VER " - sarki -> gitar tonu analizi -> Line 6 Helix .hlx preset\n\n");
     printf("Kullanim:\n  tonx <sarki.wav> [secenekler]\n\n");
     printf("  -o <dosya.hlx>   cikti preset (varsayilan: <outdir>/<giris>.hlx)\n");
   printf("  -outdir <klasor> butun ciktilari bu klasore yaz (yoksa olusturulur)\n");
@@ -1682,7 +1682,7 @@ int main(int argc, char **argv){
         if(!dev){ fprintf(stderr,"HATA: bilinmeyen cihaz: %s\n", devKey); return 1; }
     }
 
-    printf("TONX v" TONX_VER " - ton analizi\n");
+    printf("Toanest v" TONX_VER " - ton analizi\n");
     Features ft; memset(&ft,0,sizeof ft);
     float *stem = NULL; int stemN = 0;
     if(!analyze(in, &ft, verbose || 1, stemPath ? &stem : NULL, &stemN)) return 2;
@@ -1854,7 +1854,7 @@ int main(int argc, char **argv){
     if(sheetPath){
         FILE *sf = fopen(sheetPath, "w");
         if(sf){
-            fprintf(sf,"RIFFTONE (TONX v" TONX_VER ") - Gitar Ton Raporu\n");
+            fprintf(sf,"Toanest (TONX v" TONX_VER ") - Gitar Ton Raporu\n");
             fprintf(sf,"================================\n\n");
             fprintf(sf,"Kaynak dosya  : %s\n", in);
             fprintf(sf,"Preset dosyasi: %s\n", out);

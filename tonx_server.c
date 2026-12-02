@@ -1,4 +1,4 @@
-/* TONX sunucu - arayuz ile tonx.exe arasinda kucuk bir kopru.
+/* Toanest sunucu - arayuz ile tonx.exe arasinda kucuk bir kopru.
  *
  * Derle: gcc -O2 -o tonx_server.exe tonx_server.c -lws2_32
  * Calistir: BASLAT.bat  (veya dogrudan tonx_server.exe)
@@ -615,7 +615,7 @@ static void handle_analyze(SOCKET s, const char *body, size_t blen, const char *
     part_str(parts, np, "name", name, sizeof name);
     part_str(parts, np, "device", dev, sizeof dev);
     part_str(parts, np, "outdir", subdir, sizeof subdir);
-    if(!name[0]) snprintf(name, sizeof name, "TONX %s", base);
+    if(!name[0]) snprintf(name, sizeof name, "Toanest %s", base);
     utf8_to_local(name, nameL, sizeof nameL);
     snprintf(name, sizeof name, "%s", nameL);
     if(!dev[0]) strcpy(dev, "hxstomp");
@@ -989,19 +989,19 @@ int main(int argc, char **argv){
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
     if(bind(ls, (struct sockaddr*)&a, sizeof a) != 0){
-        printf("Port %d kullanimda. Baska bir TONX sunucusu acik olabilir.\n", PORT);
+        printf("Port %d kullanimda. Baska bir Toanest sunucusu acik olabilir.\n", PORT);
         return 1;
     }
     listen(ls, 8);
 
-    printf("TONX Studio hazir: http://127.0.0.1:%d\n", PORT);
+    printf("Toanest Studio hazir: http://127.0.0.1:%d\n", PORT);
     printf("Klasor : %s\n", g_work);
 
     settings_load();
     if(!g_outdir[0]){
         char d[1024];
         DWORD n = GetEnvironmentVariableA("USERPROFILE", d, (DWORD)sizeof d);
-        if(n > 0 && n < sizeof d) snprintf(g_outdir, sizeof g_outdir, "%s\\Documents\\RIFFTONE", d);
+        if(n > 0 && n < sizeof d) snprintf(g_outdir, sizeof g_outdir, "%s\\Documents\\Toanest", d);
         else snprintf(g_outdir, sizeof g_outdir, "%s\\cikti", g_work);
         make_dirs(g_outdir);
         settings_save();
